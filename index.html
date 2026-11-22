@@ -37,16 +37,33 @@ pre.code{background:#0f1b2d;color:#d7e3f7;padding:14px;border-radius:10px;overfl
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(80px);background:#111827;color:#fff;padding:11px 18px;border-radius:10px;max-width:92vw;transition:.25s;z-index:99;opacity:0;box-shadow:0 8px 24px rgba(0,0,0,.25)}#toast.show{transform:translateX(-50%);opacity:1}#toast.err{background:var(--bad)}
 #tabs{display:none}
 /* faktura */
-.paper{background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:var(--sh);max-width:820px;margin:10px auto;padding:34px 38px;font-size:13px;color:#111}.paper small{display:block;color:#555;font-size:11.5px;margin-bottom:2px}
-.ph{display:grid;grid-template-columns:1fr 1fr;gap:26px}.ph>div+div{border-left:1px solid #ccc;padding-left:26px}.pc{margin-top:12px;color:#333}.pt{font-size:17px;font-weight:700}.pn{display:inline-block;border:1px solid #111;padding:5px 18px;font-size:16px;font-weight:700;margin:8px 0 16px}.plogo{max-height:56px;max-width:220px;display:block;margin-bottom:12px}
-.pd{display:flex;flex-wrap:wrap;gap:6px 30px;margin:22px 0 10px}.pb{display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:14px;align-items:center;background:var(--c);color:#fff;padding:14px 38px;margin:0 -38px}.pb small{color:#fff;opacity:.85}.pb .qr{background:#fff;padding:4px;color:#111;border-radius:3px}.pb .qr svg{width:104px;height:104px}.pb .qr small{color:#111}
-.pi,.pr{margin-top:20px}.pi th,.pr th{border-bottom:1px solid #777;color:#111;background:none;text-transform:none;letter-spacing:0;font-size:12px;padding:6px 8px}.pi td,.pr td{border-bottom:1px solid #eee;padding:6px 8px}.pr{width:62%;margin-left:auto}.ptx{margin:14px 0}.phint{margin:12px 0;padding:8px 12px;border-left:3px solid var(--c);background:#f6f8fb}
-.ptot{display:flex;justify-content:space-between;background:var(--c);color:#fff;padding:10px 16px;margin:14px 0 6px auto;width:62%;font-size:15px}.pf{border-top:1px solid #ccc;margin-top:36px;padding-top:6px;font-size:11px;color:#555}
+.pwrap{overflow:hidden;padding:2px 0 20px}
+.paper{--c:#1E9BE0;position:relative;box-sizing:border-box;background:#fff;color:#1a1a1a;width:210mm;min-height:297mm;margin:10px auto;padding:13mm 11mm 8mm 22mm;box-shadow:0 2px 14px rgba(16,24,40,.13);font:8.6pt/1.45 "Segoe UI","Open Sans",Roboto,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;text-align:left}
+.paper b{font-weight:700;font-size:inherit}.paper .sec{position:relative}.paper h4{margin:0 0 1mm;font-size:8.6pt;font-weight:700}.paper .r{text-align:right}.paper .nw{white-space:nowrap}
+.paper .lab{position:absolute;left:-15mm;top:0;writing-mode:vertical-rl;transform:rotate(180deg);font-style:normal;font-size:6.6pt;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--c);white-space:nowrap}
+.paper .pa{display:grid;grid-template-columns:1fr 1fr;min-height:62mm}.paper .pa>div:first-of-type{padding-right:7mm;border-right:1px solid #c4c4c4}.paper .pa>div+div{padding-left:7mm}
+.paper .pct{margin-top:9mm}.paper .kv2{display:grid;grid-template-columns:max-content 1fr;gap:0 4mm}.paper .pzap{margin-top:1.2mm;font-size:7pt;color:#555}.paper .pob{margin-top:2mm}
+.paper .ptit{display:flex;justify-content:space-between;align-items:center;gap:4mm;margin-bottom:11mm}.paper .ptit span{font-size:11pt;font-weight:700;white-space:nowrap}.paper .ptit b{border:1px solid #222;padding:1.4mm 5mm;font-size:11pt;white-space:nowrap}
+.paper .plogo{max-height:15mm;max-width:55mm;display:block;margin-bottom:4mm}
+.paper .pd{display:flex;flex-wrap:wrap;gap:2mm 9mm;margin:5mm 0 4mm}
+.paper .s2{display:grid;grid-template-columns:1fr 32mm;gap:4mm;margin-left:-22mm;align-items:stretch}
+.paper .band{position:relative;background:var(--c);color:#fff;padding:3.5mm 5mm 3.5mm 22mm;display:grid;grid-template-columns:auto 1fr auto;gap:4mm 7mm;min-height:27mm}.paper .band>div:first-of-type,.paper .band>div:last-of-type{white-space:nowrap}
+.paper .band .lab{color:#fff;left:7mm;top:3.5mm}.paper .band small{display:block;opacity:.85;font-size:7.6pt;margin-bottom:1mm}.paper .band .kv2{gap:0 3mm}.paper .pbig{font-size:12pt;display:block}
+.paper .pqr{border:1px solid #c8c8c8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5mm}.paper .pqr svg{width:26mm;height:26mm;display:block}.paper .pqr small{font-size:6.4pt;font-weight:700;margin-top:.6mm}
+.paper .s3{margin-top:7mm;min-height:38mm}.paper .s4{margin-top:4mm}
+.paper table{width:100%;border-collapse:collapse;margin:0}.paper table th{font-size:7.5pt;font-weight:700;color:#111;text-transform:none;letter-spacing:0;background:none;padding:1.5mm 1.6mm;border-bottom:1px solid #8a8a8a;white-space:nowrap;text-align:left}.paper table th.r,.paper table td.r{text-align:right}
+.paper table td{padding:1.6mm 1.6mm;border-bottom:1px solid #e2e2e2;font-size:8.3pt;vertical-align:top}.paper table .tot{background:#ececec;font-weight:700}.paper tr{break-inside:avoid}
+.paper .ptx{margin:7mm 0 2mm}.paper .pr{width:58%;margin-left:auto}.paper .pr tr.sum td{font-weight:700;border-bottom:0}.paper .pczk{margin-top:3mm}.paper .pczk th,.paper .pczk td{font-size:7.4pt;color:#444}
+.paper .ptot{display:flex;justify-content:space-between;align-items:center;background:var(--c);color:#fff;padding:3mm 6mm;margin:7mm -11mm 1.5mm auto;width:calc(58% + 11mm);font-size:11pt;font-weight:700;break-inside:avoid}
+.paper .pkurz{text-align:right;margin:0;font-size:7.6pt;color:#444}.paper .prz{margin:5mm 0 0;font-weight:700}.paper .phint{margin:3mm 0 0;padding:2mm 3mm;border-left:2px solid var(--c);background:#f4f7fa;font-size:7.8pt}
+.paper .pf{margin-top:auto;padding-top:2mm;border-top:1px solid #c4c4c4;display:flex;justify-content:space-between;gap:6mm;font-size:6.9pt;color:#555}
+.sw{display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;-webkit-user-select:none;font-weight:500;width:auto!important}.sw input[type=checkbox]{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:99px;background:#cfd5df;border:0;position:relative;transition:background .15s;flex:none;margin:0;padding:0;cursor:pointer;outline:none}
+.sw input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}.sw input[type=checkbox]:checked{background:var(--acc)}.sw input[type=checkbox]:checked::after{left:19px}.row.rgt{justify-content:flex-end;margin-top:0}
 @media(max-width:860px){#app{display:block}#side{display:none}#top{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}#mtitle{display:block}#q{max-width:none}main{padding:6px 14px 96px}.two{grid-template-columns:1fr}
  #tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}#tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 7px;font-size:10.5px;color:var(--mut);font-weight:600}#tabs a.on{color:var(--acc)}#tabs a:hover{text-decoration:none}
  .hide-m{display:none!important}.only-m{display:inline-flex!important}h1{font-size:20px}th,td{padding:9px 6px;font-size:13px}th{font-size:10.5px}td small.muted{display:none}td b{font-size:12.5px}.tag{font-size:11px;padding:2px 7px}th:first-child,td:first-child{padding-left:10px}.cards{grid-template-columns:1fr 1fr;gap:10px}.stat b{font-size:18px}
- .ph{grid-template-columns:1fr}.ph>div+div{border:0;padding:0}.pb{grid-template-columns:1fr 1fr;margin:0 -18px;padding:14px 18px}.pr,.ptot{width:100%}.paper{padding:18px}}
-@media print{#side,#top,#tabs,.noprint,#toast{display:none!important}#app{display:block}body{background:#fff}main{padding:0;max-width:none}.paper{border:0;box-shadow:none;margin:0;max-width:none;padding:6mm 8mm}.pb{margin:0 -8mm;padding-left:8mm;padding-right:8mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:8mm}}
+ .paper{margin:6px 0}}
+@media print{#side,#top,#tabs,.noprint,#toast{display:none!important}#app{display:block}body{background:#fff}main{padding:0!important;max-width:none}.pwrap{overflow:visible;padding:0}.paper{zoom:1!important;width:auto;min-height:281mm;box-shadow:none;margin:0;padding:3mm 11mm 0 22mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4;margin:8mm 0}}
 </style></head><body>
 <div id="app"><aside id="side"><div class="brand"><i>F</i>Fakturace</div><div id="nav"></div><div id="sync"></div></aside>
 <div id="wrap"><header id="top" class="noprint"><b id="mtitle">Fakturace</b><input id="q" type="search" placeholder="Hledat doklad, kontakt, částku…" autocomplete="off"><span class="sp hide-m"></span><button class="pri hide-m" onclick="A.novaVydana()">+ Nová faktura</button></header>
@@ -2358,8 +2375,8 @@ const REZIM = {
   tuzemsko: {nazev: 'Tuzemsko (21 %)', cleneni: '01-02', sazba: 21},
   eu_sluzba: {nazev: 'Služba do EU (přenesení daňové povinnosti)', cleneni: '21', sazba: 0,
     text_cs: 'Daň odvede zákazník.\nPřenesení daňové povinnosti – čl. 196 směrnice 2006/112/ES.',
-    text_en: 'Invoice is VAT reverse-charged. Tax will be paid by the customer.\nReverse charge – Article 196 of Directive 2006/112/EC.',
-    text_de: 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge).\nArt. 196 der Richtlinie 2006/112/EG.'},
+    text_en: 'Reverse charge – VAT to be accounted for by the customer (daň odvede zákazník).\nArticle 196 of Council Directive 2006/112/EC.',
+    text_de: 'Steuerschuldnerschaft des Leistungsempfängers – Reverse Charge (daň odvede zákazník).\nArt. 196 der Richtlinie 2006/112/EG.'},
   mimo_eu_sluzba: {nazev: 'Služba mimo EU', cleneni: '26', sazba: 0,
     text_cs: 'Místo plnění mimo tuzemsko (§ 9 odst. 1 zákona o DPH) – bez české DPH.',
     text_en: 'Place of supply outside the Czech Republic – not subject to Czech VAT.',
@@ -2574,25 +2591,28 @@ const DPH = (() => {
 const L10N = {
   cs: {jazyk: 'česky', faktura: 'Faktura – daňový doklad', dobropis: 'Opravný daňový doklad', dodavatel: 'Dodavatel', odberatel: 'Odběratel', ic: 'IČ', dic: 'DIČ',
     vystaveno: 'Datum vystavení', duzp: 'Datum zdan. plnění', splatnost: 'Datum splatnosti', ucet: 'Bankovní účet', symbol: 'Symbol', vs: 'variabilní', ks: 'konstantní',
-    ref: 'Zpráva pro příjemce', zpusob: 'Způsob platby: převodem', k_uhrade: 'K úhradě', popis: 'Označení dodávky', mnozstvi: 'Počet m. j.', cena: 'Cena za m. j.', dph_pct: 'DPH %',
+    ref: 'Zpráva pro příjemce', zpusob: 'Způsob platby: převodem', k_uhrade: 'K úhradě', popis: 'Označení dodávky', mnozstvi: 'Počet m. j.', cena: 'Cena za m. j. bez DPH', dph_pct: 'DPH %',
     bez_dph: 'Bez DPH', dph: 'DPH', celkem: 'Celkem', sazba: 'Sazba DPH', zaklad: 'Základ', vyse_dph: 'Výše DPH', celkem_k_uhrade: 'Celkem k úhradě', kurz: 'Kurz', vystavil: 'Vystavil',
     objednavka: 'Objednávka', k_dokladu: 'Oprava k dokladu', qr: 'QR Platba', stat: 'Česká republika', strana: 'Strana',
+    kontakt: 'Kontaktní údaje', email: 'E-mail', telefon: 'Telefon', s_ident: 'Identifikační údaje', s_plat: 'Platební údaje', s_fakt: 'Fakturujeme vám', s_rekap: 'Rekapitulace', rekap_czk: 'Rekapitulace DPH v Kč', zapis: 'Fyzická osoba zapsaná v živnostenském rejstříku.', duvod: 'Důvod opravy',
     ref_hint: 'Při platbě prosím uveďte číslo faktury {n} jako variabilní symbol nebo ve zprávě pro příjemce.',
     mail_predmet: 'Faktura {n}', mail_text: 'Dobrý den,\n\nv příloze zasílám fakturu č. {n} na částku {castka} se splatností {splatnost}.\n\nDěkuji a přeji hezký den\n{firma}',
     upo_predmet: 'Upomínka – faktura {n} po splatnosti', upo_text: 'Dobrý den,\n\ndovoluji si připomenout, že faktura č. {n} na částku {castka} byla splatná {splatnost} a dosud neeviduji její úhradu. Pokud jste ji mezitím uhradili, považujte prosím tuto zprávu za bezpředmětnou.\n\nDěkuji\n{firma}'},
   en: {jazyk: 'anglicky', faktura: 'Invoice – tax document', dobropis: 'Credit note – corrective tax document', dodavatel: 'Supplier', odberatel: 'Customer', ic: 'ID', dic: 'VAT ID',
     vystaveno: 'Date of issue', duzp: 'Taxable supply', splatnost: 'Due date', ucet: 'Bank account', symbol: 'Payment', vs: 'variable symbol', ks: 'constant symbol',
-    ref: 'Payment reference', zpusob: 'Payment method: bank transfer', k_uhrade: 'Amount due', popis: 'Description', mnozstvi: 'Quantity', cena: 'Unit price', dph_pct: 'VAT %',
+    ref: 'Payment reference', zpusob: 'Payment method: bank transfer', k_uhrade: 'Amount due', popis: 'Description', mnozstvi: 'Quantity', cena: 'Unit price excl. VAT', dph_pct: 'VAT %',
     bez_dph: 'Excl. VAT', dph: 'VAT', celkem: 'Total', sazba: 'VAT rate', zaklad: 'Base', vyse_dph: 'VAT', celkem_k_uhrade: 'Total amount due', kurz: 'Exchange rate', vystavil: 'Issued by',
     objednavka: 'Order no.', k_dokladu: 'Correction of invoice', qr: 'Scan to pay', stat: 'Czech Republic', strana: 'Page',
+    kontakt: 'Contact details', email: 'E-mail', telefon: 'Phone', s_ident: 'Identification', s_plat: 'Payment details', s_fakt: 'Invoiced items', s_rekap: 'Summary', rekap_czk: 'VAT summary in CZK', zapis: 'Natural person registered in the Czech Trade Register.', duvod: 'Reason for correction',
     ref_hint: 'Please quote the invoice number {n} as the payment reference (remittance information) of your transfer.',
     mail_predmet: 'Invoice {n}', mail_text: 'Hello,\n\nplease find attached invoice no. {n} for {castka}, due on {splatnost}.\n\nThank you and best regards\n{firma}',
     upo_predmet: 'Payment reminder – invoice {n}', upo_text: 'Hello,\n\nthis is a friendly reminder that invoice no. {n} for {castka} was due on {splatnost} and I have not yet received the payment. If you have already paid, please disregard this message.\n\nThank you and best regards\n{firma}'},
   de: {jazyk: 'německy', faktura: 'Rechnung', dobropis: 'Rechnungskorrektur (Gutschrift)', dodavatel: 'Lieferant', odberatel: 'Kunde', ic: 'Reg.-Nr.', dic: 'USt-IdNr.',
     vystaveno: 'Rechnungsdatum', duzp: 'Leistungsdatum', splatnost: 'Fällig am', ucet: 'Bankverbindung', symbol: 'Zahlung', vs: 'variables Symbol', ks: 'Konstantsymbol',
-    ref: 'Verwendungszweck', zpusob: 'Zahlungsart: Überweisung', k_uhrade: 'Zahlbetrag', popis: 'Bezeichnung', mnozstvi: 'Menge', cena: 'Einzelpreis', dph_pct: 'USt %',
+    ref: 'Verwendungszweck', zpusob: 'Zahlungsart: Überweisung', k_uhrade: 'Zahlbetrag', popis: 'Bezeichnung', mnozstvi: 'Menge', cena: 'Einzelpreis netto', dph_pct: 'USt %',
     bez_dph: 'Netto', dph: 'USt', celkem: 'Gesamt', sazba: 'USt-Satz', zaklad: 'Netto', vyse_dph: 'USt', celkem_k_uhrade: 'Gesamtbetrag', kurz: 'Wechselkurs', vystavil: 'Ausgestellt von',
     objednavka: 'Bestellnummer', k_dokladu: 'Korrektur zur Rechnung', qr: 'Zahlen per QR-Code', stat: 'Tschechische Republik', strana: 'Seite',
+    kontakt: 'Kontaktdaten', email: 'E-Mail', telefon: 'Telefon', s_ident: 'Identifikation', s_plat: 'Zahlungsdaten', s_fakt: 'Wir berechnen Ihnen', s_rekap: 'Zusammenfassung', rekap_czk: 'USt-Zusammenfassung in CZK', zapis: 'Natürliche Person, eingetragen im tschechischen Gewerberegister.', duvod: 'Grund der Korrektur',
     ref_hint: 'Bitte geben Sie bei der Überweisung die Rechnungsnummer {n} als Verwendungszweck an.',
     mail_predmet: 'Rechnung {n}', mail_text: 'Guten Tag,\n\nanbei erhalten Sie die Rechnung Nr. {n} über {castka}, fällig am {splatnost}.\n\nVielen Dank und freundliche Grüße\n{firma}',
     upo_predmet: 'Zahlungserinnerung – Rechnung {n}', upo_text: 'Guten Tag,\n\nich möchte Sie freundlich daran erinnern, dass die Rechnung Nr. {n} über {castka} am {splatnost} fällig war und ich bisher keinen Zahlungseingang feststellen konnte. Sollten Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nVielen Dank und freundliche Grüße\n{firma}'},
@@ -3023,20 +3043,25 @@ A.zeSablony = id => { const s = Store.sablony().find(x => x.id === id); if (!s) 
   if (s.text != null) F.text = s.text; if (s.objednavka) F.objednavka = s.objednavka; if (s.popis) F.popis = s.popis; if (s.posledni_den) { F.datum_vystaveni = F.duzp = lastDay(today()); F.splatnost = addDays(F.datum_vystaveni, (Store.kontakt(s.odberatel) || {}).splatnost_dni || Store.nast().faktura.splatnost_dni); } go('vydana-form'); };
 const docToForm = d => ({typ: 'vydana', odberatel: (Store.kontakt((d.partner || {}).ico) || Store.kontakt((d.partner || {}).dic) || Store.kontakt((d.partner || {}).nazev) || {}).klic || '', cislo: d.cislo, datum_vystaveni: d.datum_vystaveni, duzp: d.duzp, splatnost: d.splatnost,
   mena: d.mena || 'CZK', kurz: d.mena && d.mena !== 'CZK' ? d.kurz : '', rezim: d.rezim || ((d.polozky[0] || {}).cleneni === '21' ? 'eu_sluzba' : (d.polozky[0] || {}).cleneni === '26' ? 'mimo_eu_sluzba' : 'tuzemsko'), jazyk: d.jazyk || 'cs',
-  objednavka: d.objednavka || '', text: d.text || '', popis: d.popis || '', items: d.polozky.map(i => ({nazev: i.nazev, mnozstvi: i.mnozstvi, jednotka: i.jednotka || '', cena: i.cena, sazba: i.sazba}))});
+  objednavka: d.objednavka || '', text: d.text || '', popis: d.popis || '', dan_z_prijmu: d.dan_z_prijmu !== false, items: d.polozky.map(i => ({nazev: i.nazev, mnozstvi: i.mnozstvi, jednotka: i.jednotka || '', cena: i.cena, typ_ceny: i.typ_ceny || 'bez_dph', sazba: i.sazba}))});
 A.upravVydanou = c => { const d = Store.get(c, 'vydana'); F = Object.assign(docToForm(d), {mode: 'edit', _old: d}); go('vydana-form'); };
 A.kopie = c => { const d = Store.get(c, 'vydana'), t = today(); F = Object.assign(docToForm(d), {mode: 'new', cislo: '', datum_vystaveni: t, duzp: t}); F.splatnost = addDays(t, Math.round((pdate(d.splatnost) - pdate(d.datum_vystaveni)) / 864e5)); go('vydana-form'); };
 
-const itemsRows = () => F.items.map((it, i) => `<tr><td><input value="${esc(it.nazev)}" list="cenik" oninput="F.items[${i}].nazev=this.value" onchange="A.itemPick(${i},this.value)" placeholder="Popis"></td>
+const SAZBY = [21, 12, 0];
+const prepinac = (k, on, label, extra) => `<label class="sw"><input type="checkbox"${k ? ` data-k="${k}"` : ''} ${on ? 'checked' : ''} ${extra || ''}><span>${label}</span></label>`;
+const DAN_LBL = 'Zahrnout do přiznání k dani z příjmů F. O.';
+const selSazba = (i, it) => `<select onchange="F.items[${i}].sazba=+this.value;A.sum()">${SAZBY.map(s => `<option${+it.sazba === s ? ' selected' : ''}>${s}</option>`).join('')}</select>`;
+const selTyp = (i, it, opts) => `<select onchange="F.items[${i}].typ_ceny=this.value;A.sum()">${opts.map(o => `<option value="${o[0]}"${(it.typ_ceny || opts[0][0]) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
+const itemsRows = () => F.items.map((it, i) => { const vyd = F.typ === 'vydana', tuz = !vyd || F.rezim === 'tuzemsko';
+  return `<tr><td><input value="${esc(it.nazev)}" list="cenik" oninput="F.items[${i}].nazev=this.value" onchange="A.itemPick(${i},this.value)" placeholder="Popis"></td>
   <td><input class="n" inputmode="decimal" value="${esc(it.mnozstvi)}" oninput="F.items[${i}].mnozstvi=num(this.value);A.sum()"></td><td><input class="u" value="${esc(it.jednotka || '')}" oninput="F.items[${i}].jednotka=this.value"></td>
   <td><input class="n" inputmode="decimal" value="${esc(it.cena)}" oninput="F.items[${i}].cena=num(this.value);A.sum()"></td>
-  <td>${F.typ === 'vydana' ? (F.rezim === 'tuzemsko' ? `<select onchange="F.items[${i}].sazba=+this.value;A.sum()">${[21, 12, 0].map(s => `<option${+it.sazba === s ? ' selected' : ''}>${s}</option>`).join('')}</select>` : '0')
-    : `<select onchange="F.items[${i}].typ_ceny=this.value;A.sum()">${[['s_dph', 's DPH'], ['bez_dph', 'bez DPH'], ['zaklad', 'jen základ']].map(o => `<option value="${o[0]}"${it.typ_ceny === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></td>
-  <td><select onchange="F.items[${i}].sazba=+this.value;A.sum()">${[21, 12, 0].map(s => `<option${+it.sazba === s ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
-  <td><select onchange="F.items[${i}].cleneni=this.value">${CLENENI_PRIJATE.map(o => `<option value="${o[0]}"${it.cleneni === o[0] ? ' selected' : ''}>${o[0]} – ${o[1]}</option>`).join('')}</select>`}</td>
-  <td><button class="x" title="Odebrat" onclick="A.read();F.items.splice(${i},1);render()">×</button></td></tr>`).join('');
+  <td>${tuz ? selTyp(i, it, vyd ? [['bez_dph', 'bez DPH'], ['s_dph', 's DPH']] : [['s_dph', 's DPH'], ['bez_dph', 'bez DPH'], ['zaklad', 'jen základ']]) : '<span class="muted">bez DPH</span>'}</td>
+  <td>${tuz ? selSazba(i, it) : '0'}</td>
+  ${vyd ? '' : `<td><select onchange="F.items[${i}].cleneni=this.value">${CLENENI_PRIJATE.map(o => `<option value="${o[0]}"${it.cleneni === o[0] ? ' selected' : ''}>${o[0]} – ${o[1]}</option>`).join('')}</select></td>`}
+  <td><button class="x" title="Odebrat" onclick="A.read();F.items.splice(${i},1);render()">×</button></td></tr>`; }).join('');
 function formSums() {
-  if (F.typ === 'vydana') { const R = REZIM[F.rezim]; return calcItems(F.items.map(i => Object.assign({}, i, {sazba: F.rezim === 'tuzemsko' ? i.sazba : 0, cleneni: R.cleneni, typ_ceny: 'bez_dph'})), R.sazba, R.cleneni, F.mena === 'CZK' ? 1 : num(F.kurz)); }
+  if (F.typ === 'vydana') { const R = REZIM[F.rezim]; return calcItems(F.items.map(i => Object.assign({}, i, {sazba: F.rezim === 'tuzemsko' ? i.sazba : 0, cleneni: R.cleneni, typ_ceny: F.rezim === 'tuzemsko' ? (i.typ_ceny || 'bez_dph') : 'bez_dph'})), R.sazba, R.cleneni, F.mena === 'CZK' ? 1 : num(F.kurz)); }
   return calcItems(F.items.map(i => Object.assign({mnozstvi: 1}, i)), 21, '40-41', F.mena === 'CZK' ? 1 : num(F.kurz));
 }
 A.sum = () => { const [, S] = formSums(); const e = $('#sum'); if (e) e.innerHTML = `Základ <b>${kc(S.zaklad, F.mena)}</b> · DPH <b>${kc(S.dph, F.mena)}</b> · Celkem <b class="big">${kc(S.celkem, F.mena)}</b>${F.mena !== 'CZK' && num(F.kurz) ? ' (' + kc(S.celkem_czk) + ')' : ''}`; };
@@ -3056,8 +3081,8 @@ V['vydana-form'] = () => {
   ${sel('Režim DPH', 'rezim', F.rezim, Object.keys(REZIM).map(k => [k, REZIM[k].nazev]), `onchange="A.fch('rezim')"`)}${sel('Měna', 'mena', F.mena, ['CZK', 'EUR', 'USD'], `onchange="A.fch()"`)}
   ${F.mena !== 'CZK' ? `<label class="f"><span>Kurz ČNB k DUZP <a href="#" onclick="A.kurz();return false">načíst</a></span><input data-k="kurz" inputmode="decimal" value="${esc(F.kurz)}" oninput="F.kurz=this.value;A.sum()"></label>` : ''}
   ${sel('Jazyk', 'jazyk', F.jazyk, [['cs', 'česky'], ['en', 'anglicky']])}${fld('Objednávka', 'objednavka', F.objednavka)}${fld('Interní popis', 'popis', F.popis)}</div>
-  <div class="tw"><table class="items"><thead><tr><th>Položka</th><th>Množství</th><th>MJ</th><th>Cena za MJ bez DPH</th><th>DPH %</th><th></th></tr></thead><tbody>${itemsRows()}</tbody></table></div>
-  <button onclick="A.read();F.items.push({nazev:'',mnozstvi:1,jednotka:'',cena:0,sazba:REZIM[F.rezim].sazba});render()">+ položka</button>
+  <div class="tw"><table class="items"><thead><tr><th>Položka</th><th>Množství</th><th>MJ</th><th>Cena za MJ</th><th>Typ ceny</th><th>DPH %</th><th></th></tr></thead><tbody>${itemsRows()}</tbody></table></div>
+  <button onclick="A.read();F.items.push({nazev:'',mnozstvi:1,jednotka:'',cena:0,typ_ceny:'bez_dph',sazba:REZIM[F.rezim].sazba});render()">+ položka</button>
   <label class="f wide"><span>Text na faktuře</span><textarea data-k="text" rows="2">${esc(F.text)}</textarea></label>
   <div id="sum" class="sum"></div><div class="row"><button class="pri" onclick="A.ulozVydanou()">Uložit fakturu</button><button onclick="go('vydane')">Zrušit</button></div></div>`;
 };
@@ -3086,6 +3111,7 @@ A.ulozVydanou = async () => {
     F = null; toast('Faktura ' + cislo + ' uložena.'); go('vydana', cislo);
   } catch (e) { toast(e.message, true); }
 };
+A.danToggle = async (c, typ, on) => { await novaVerze(Store.get(c, typ), {dan_z_prijmu: !!on}); toast(on ? 'Doklad se započítá do daně z příjmů.' : 'Doklad se do daně z příjmů nezapočítá.'); render(); };
 async function novaVerze(d, zmena) { const n = Object.assign({}, d, zmena); const ver = Math.max(1, d._ver) + 1; delete n._ver; n.verze = ver; n.zmeneno = new Date().toISOString().slice(0, 19);
   const dir = d.typ === 'vydana' ? 'vydane/' + (d.datum_vystaveni || d.cislo).slice(0, 4) : 'prijate/' + (d.datum_uplatneni || d.duzp).slice(0, 7).replace('-', '_');
   await save(`${dir}/${d.cislo}.v${ver}.json`, n); }
@@ -3104,11 +3130,11 @@ V.prijate = () => {
 V.prijata = c => {
   const d = Store.get(c, 'prijata'); if (!d) return '<p>Doklad nenalezen.</p>'; const p = d.partner || {};
   return `<div class="row"><button onclick="go('prijate')">← Zpět</button>${d.storno ? '' : `<button onclick="A.uhrada('${esc(c)}','prijata')">Zapsat úhradu</button><button onclick="A.upravPrijatou('${esc(c)}')">Upravit</button><button class="dng" onclick="A.storno('${esc(c)}','prijata')">Storno</button>`}</div><div id="ask"></div>
-  <h1>${esc(d.cislo)} – ${esc(d.popis || p.nazev)}</h1><div class="card"><div class="kv">
+  <h1>${esc(d.cislo)} – ${esc(d.popis || p.nazev)}</h1>${d.storno ? '' : `<div class="row">${prepinac('', d.dan_z_prijmu !== false, DAN_LBL, `onchange="A.danToggle('${esc(c)}','prijata',this.checked)"`)}</div>`}<div class="card"><div class="kv">
   <span>Dodavatel</span><b>${esc(p.nazev)}</b><span>IČ / DIČ</span><b>${esc(p.ico || '–')} / ${esc(p.dic || '–')}</b><span>Číslo dokladu / VS</span><b>${esc(d.externi_cislo || '–')} / ${esc(d.vs || '–')}</b>
   <span>Vystaveno / DUZP</span><b>${fd(d.datum_vystaveni)} / ${fd(d.duzp)}</b><span>Uplatnění DPH</span><b>${fd(d.datum_uplatneni)}</b><span>Splatnost</span><b>${fd(d.splatnost)}</b>
   <span>Celkem</span><b>${kc(d.soucty.celkem, d.mena)}${d.mena !== 'CZK' ? ' = ' + kc(d.soucty.celkem_czk) + ' (kurz ' + fmt(d.kurz, 3) + ')' : ''}</b>
-  <span>Úhrada</span><b>${(d.uhrady || []).map(u => fd(u.datum)).join(', ') || 'neuhrazeno'}</b><span>Do daně z příjmů</span><b>${d.dan_z_prijmu ? 'ano' : 'ne'}</b>
+  <span>Úhrada</span><b>${(d.uhrady || []).map(u => fd(u.datum)).join(', ') || 'neuhrazeno'}</b>
   <span>Přílohy</span><b>${(d.prilohy || []).map(x => esc(x.nazev)).join(', ') || '–'}</b></div>
   <div class="tw"><table><thead><tr><th>Položka</th><th class="r">Základ</th><th class="r">DPH</th><th>Sazba</th><th>Členění</th></tr></thead><tbody>${d.polozky.map(q => `<tr><td>${esc(q.nazev)}</td><td class="r">${fmt(q.zaklad)}</td><td class="r">${fmt(q.dph)}</td><td>${q.sazba} %</td><td>${esc(q.cleneni)}</td></tr>`).join('')}</tbody></table></div></div>`;
 };
@@ -3122,14 +3148,14 @@ A.dodZKontaktu = k => { A.read(); const c = Store.kontakt(k); if (c) Object.assi
 A.aresDod = async () => { A.read(); try { const a = await ares(F.p_ico || F.p_dic); Object.assign(F, {p_nazev: a.nazev, p_ico: a.ico, p_dic: a.dic, p_ulice: a.ulice, p_mesto: a.mesto, p_psc: a.psc, p_stat: a.stat}); render(); toast('Načteno z ARES.'); } catch (e) { toast(e.message, true); } };
 V['prijata-form'] = () => {
   if (!F || F.typ !== 'prijata') return V.prijate();
-  return `<h1>${F.mode === 'edit' ? 'Úprava dokladu ' + esc(F._old.cislo) : 'Nový přijatý doklad'}</h1><div id="form" class="card">
+  return `<h1>${F.mode === 'edit' ? 'Úprava dokladu ' + esc(F._old.cislo) : 'Nový přijatý doklad'}</h1><div id="form" class="card"><div class="row rgt">${prepinac('dan_z_prijmu', F.dan_z_prijmu !== false, DAN_LBL)}</div>
   <h3>Dodavatel</h3><div class="row"><select onchange="if(this.value)A.dodZKontaktu(this.value)"><option value="">Vybrat z kontaktů…</option>${Store.kontakty().map(k => `<option value="${esc(k.klic)}">${esc(k.nazev)}</option>`).join('')}</select><button onclick="A.aresDod()">Načíst z ARES podle IČ/DIČ</button></div>
   <div class="grid">${fld('IČO', 'p_ico', F.p_ico)}${fld('DIČ / VAT ID', 'p_dic', F.p_dic)}${fld('Název', 'p_nazev', F.p_nazev)}${fld('Ulice', 'p_ulice', F.p_ulice)}${fld('Město', 'p_mesto', F.p_mesto)}${fld('PSČ', 'p_psc', F.p_psc)}${fld('Stát (kód)', 'p_stat', F.p_stat)}</div>
   <h3>Doklad</h3><div class="grid">${fld('Číslo dokladu dodavatele', 'externi_cislo', F.externi_cislo)}${fld('Variabilní symbol', 'vs', F.vs)}${fld('Popis', 'popis', F.popis)}
   ${fld('Datum vystavení', 'datum_vystaveni', F.datum_vystaveni, 'date')}${fld('DUZP', 'duzp', F.duzp, 'date', `onchange="A.fch('duzp')"`)}${fld('Datum uplatnění DPH', 'datum_uplatneni', F.datum_uplatneni, 'date')}${fld('Splatnost', 'splatnost', F.splatnost, 'date')}
   ${sel('Měna', 'mena', F.mena, ['CZK', 'EUR', 'USD'], `onchange="A.fch()"`)}${F.mena !== 'CZK' ? `<label class="f"><span>Kurz ČNB k DUZP <a href="#" onclick="A.kurz();return false">načíst</a></span><input data-k="kurz" inputmode="decimal" value="${esc(F.kurz)}" oninput="F.kurz=this.value;A.sum()"></label>` : ''}
   ${sel('Způsob úhrady', 'zpusob_uhrady', F.zpusob_uhrady, [['transfer', 'převodem'], ['card', 'kartou'], ['cash', 'hotově'], ['direct_debit', 'inkasem']])}${fld('Zaplaceno dne (nepovinné)', 'zaplaceno', F.zaplaceno, 'date')}
-  <label class="f chk"><input type="checkbox" data-k="dan_z_prijmu" ${F.dan_z_prijmu ? 'checked' : ''}><span>Zahrnout do daně z příjmů</span></label></div>
+  </div>
   <div class="tw"><table class="items"><thead><tr><th>Položka</th><th>Množství</th><th>MJ</th><th>Cena</th><th>Typ ceny</th><th>DPH %</th><th>Členění DPH</th><th></th></tr></thead><tbody>${itemsRows()}</tbody></table></div>
   <button onclick="A.read();F.items.push({nazev:'',mnozstvi:1,cena:0,typ_ceny:'s_dph',sazba:21,cleneni:'40-41'});render()">+ položka</button>
   <div id="sum" class="sum"></div><div class="row"><button class="pri" onclick="A.ulozPrijatou()">Uložit doklad</button><button onclick="go('prijate')">Zrušit</button></div></div>`;
@@ -3178,8 +3204,8 @@ V['sablona-form'] = () => {
   return `<h1>${F.id ? 'Šablona ' + esc(F.nazev) : 'Nová šablona'}</h1><div id="form" class="card"><div class="grid">${fld('Název šablony', 'nazev', F.nazev)}
   ${sel('Odběratel', 'odberatel', F.odberatel, [['', '— vyber —']].concat(Store.kontakty().map(k => [k.klic, k.nazev])), `onchange="A.read();const c=Store.kontakt(F.odberatel)||{};F.rezim=c.rezim||'tuzemsko';F.mena=c.mena||'CZK';render()"`)}${fld('Objednávka', 'objednavka', F.objednavka)}${fld('Interní popis', 'popis', F.popis)}
   <label class="f chk"><input type="checkbox" data-k="posledni_den" ${F.posledni_den ? 'checked' : ''}><span>Datum vystavení a DUZP = poslední den měsíce</span></label></div>
-  <div class="tw"><table class="items"><thead><tr><th>Položka</th><th>Množství</th><th>MJ</th><th>Cena za MJ bez DPH</th><th>DPH %</th><th></th></tr></thead><tbody>${itemsRows()}</tbody></table></div>
-  <button onclick="A.read();F.items.push({nazev:'',mnozstvi:1,jednotka:'',cena:0,sazba:REZIM[F.rezim].sazba});render()">+ položka</button>
+  <div class="tw"><table class="items"><thead><tr><th>Položka</th><th>Množství</th><th>MJ</th><th>Cena za MJ</th><th>Typ ceny</th><th>DPH %</th><th></th></tr></thead><tbody>${itemsRows()}</tbody></table></div>
+  <button onclick="A.read();F.items.push({nazev:'',mnozstvi:1,jednotka:'',cena:0,typ_ceny:'bez_dph',sazba:REZIM[F.rezim].sazba});render()">+ položka</button>
   <label class="f wide"><span>Text na faktuře (prázdné = podle kontaktu)</span><textarea data-k="text" rows="2">${esc(F.text)}</textarea></label>
   <div class="row"><button class="pri" onclick="A.ulozSablonu()">Uložit šablonu</button><button onclick="go('sablony')">Zrušit</button></div></div>`;
 };
@@ -3247,7 +3273,7 @@ V.nastaveni = () => {
 };
 function tryNext(fmtStr, typ) { try { return nextNumber(fmtStr, today(), Store.docs().filter(d => d.typ === typ).map(d => d.cislo)); } catch (e) { return 'chybný formát'; } }
 A.ulozFirmu = async () => { const v = collect($('#s-firma')), f = Object.assign({}, Store.firma());
-  for (const k of ['nazev', 'ulice', 'mesto', 'psc', 'ico', 'dic', 'email', 'telefon', 'konstantni_symbol']) f[k] = v[k];
+  for (const k of ['nazev', 'ulice', 'mesto', 'psc', 'ico', 'dic', 'email', 'telefon', 'konstantni_symbol', 'zapis']) f[k] = v[k];
   f.ucty = Object.assign({}, f.ucty); for (const [m, p] of [['CZK', 'czk'], ['EUR', 'eur']]) { if (v[p + '_iban'] || v[p + '_cislo']) f.ucty[m] = Object.assign({}, f.ucty[m], {cislo: v[p + '_cislo'], iban: v[p + '_iban'].replace(/\s/g, ''), iban_tisk: ibanTisk(v[p + '_iban']), swift: v[p + '_swift']}); }
   await save('firma.json', f); toast('Uloženo.'); render(); };
 A.ulozNast = async () => { const v = collect($('#s-nast')); try { nextNumber(v.r_vydane, today(), []); nextNumber(v.r_prijate, today(), []); } catch (e) { return toast(e.message, true); }
@@ -3259,7 +3285,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.5';
+const VERZE = '2.6';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -3283,7 +3309,7 @@ function render() {
   const mob = TABS.some(t => t[0] === top) ? top : 'vice'; document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === mob));
   try { Store.rozbal(); } catch (e) {}
   const nesync = cfg.clientId && dirty.length && !tokenOk() ? `<div class="card warn noprint">${ks(dirty.length, 'změna není', 'změny nejsou', 'změn není')} uložena na Google Disku, ostatní zařízení ji neuvidí. <button class="sm" onclick="A.connect()">Odeslat na Disk</button></div>` : '';
-  try { $('#main').innerHTML = nesync + (V[cur.view] || V.prehled)(cur.arg); if ($('#sum')) A.sum(); } catch (e) { $('#main').innerHTML = `<div class="card err">Chyba: ${esc(e.message)}</div>`; console.error(e); }
+  try { $('#main').innerHTML = nesync + (V[cur.view] || V.prehled)(cur.arg); if ($('#sum')) A.sum(); fitPaper(); } catch (e) { $('#main').innerHTML = `<div class="card err">Chyba: ${esc(e.message)}</div>`; console.error(e); }
   status();
 }
 function status() {
@@ -3335,33 +3361,47 @@ V.vydane = () => { const sab = Store.sablony();
 
 /* ---------- faktura: náhled k tisku (cs / en / de) ---------- */
 const sUctem = d => { if (d.ucet && d.ucet.iban) return d; const u = (Store.firma().ucty || {})[d.mena || 'CZK']; return u ? Object.assign({}, d, {ucet: {cislo: u.cislo, iban: u.iban, iban_tisk: u.iban_tisk || ibanTisk(u.iban), swift: u.swift, banka: u.banka}}) : d; };
+function fitPaper() { document.querySelectorAll('.pwrap .paper').forEach(p => { const w = p.parentElement.clientWidth; p.style.zoom = w > 0 && w < 800 ? ((w - 2) / 800).toFixed(4) : ''; }); }
+window.addEventListener('resize', () => fitPaper());
+const zapisText = (f, lang) => { const z = f.zapis === undefined || f.zapis === null ? L10N.cs.zapis : f.zapis; return z === L10N.cs.zapis ? (L10N[lang] || L10N.cs).zapis : z; };
+/* Faktura A4 – náležitosti daňového dokladu podle § 29 zákona o DPH a obchodní listiny podle § 435 občanského zákoníku */
 function invoiceHtml(d) {
   d = sUctem(d);
   const f = Store.firma(), n = Store.nast(), lang = L10N[d.jazyk] ? d.jazyk : 'cs', L = L10N[lang], p = d.partner || {}, u = d.ucet || {}, mena = d.mena || 'CZK', cizi = mena !== 'CZK';
-  const rec = {}; for (const it of d.polozky) { rec[it.sazba] = rec[it.sazba] || [0, 0]; rec[it.sazba][0] += +it.zaklad; rec[it.sazba][1] += +it.dph; }
+  const rec = {}; for (const it of d.polozky) { const r = rec[it.sazba] = rec[it.sazba] || {z: 0, d: 0, zc: 0, dc: 0}; r.z += +it.zaklad || 0; r.d += +it.dph || 0; r.zc += +it.zaklad_czk || (+it.zaklad || 0) * (+d.kurz || 1); r.dc += +it.dph_czk || (+it.dph || 0) * (+d.kurz || 1); }
+  const sazby = Object.keys(rec).sort((a, b) => b - a), sumR = k => sazby.reduce((s, x) => s + rec[x][k], 0), maDph = sumR('d') !== 0;
   const stat = p.stat && STATY[String(p.stat).toUpperCase()] ? statNazev(p.stat, lang) : (p.stat_nazev || (p.stat && p.stat !== 'CZ' ? p.stat : L.stat));
-  const qr = n.faktura.epc_qr === false && cizi ? null : payQr(d, f), nb = t => esc(t).replace(/\n/g, '<br>');
+  const qr = n.faktura.epc_qr === false && cizi ? null : payQr(d, f), nb = t => esc(t).replace(/\n/g, '<br>'), zap = zapisText(f, lang);
+  const jedn = it => { const q = +it.mnozstvi || 0; return q ? (+it.zaklad || 0) / q : +it.cena || 0; };
   return `<div class="paper" style="--c:${esc(n.faktura.barva || '#1E9BE0')}">
-  <div class="ph"><div>${n.faktura.logo ? `<img class="plogo" src="${esc(n.faktura.logo)}" alt="">` : ''}<small>${L.dodavatel}</small><b>${esc(f.nazev)}</b><br>${esc(f.ulice)}<br>${esc(f.psc)} ${esc(f.mesto)}<br>${statNazev('CZ', lang)}<br>${L.ic}: ${esc(f.ico)} &nbsp; ${L.dic}: ${esc(f.dic)}
-    <div class="pc">${f.email ? esc(f.email) + '<br>' : ''}${esc(f.telefon || '')}</div></div>
-  <div><div class="pt">${d.druh === 'dobropis' ? L.dobropis : L.faktura}</div><div class="pn">${esc(d.cislo)}</div>
-    <small>${L.odberatel}</small><b>${esc(p.nazev)}</b><br>${esc(p.ulice || '')}<br>${esc(p.psc || '')} ${esc(p.mesto || '')}<br>${esc(stat)}<br>
-    ${p.ico ? L.ic + ': ' + esc(p.ico) + ' &nbsp; ' : ''}${p.dic ? L.dic + ': ' + esc(p.dic) : ''}${d.objednavka ? `<br>${L.objednavka}: ${esc(d.objednavka)}` : ''}${d.k_dokladu ? `<br>${L.k_dokladu}: ${esc(d.k_dokladu)}` : ''}</div></div>
+  <div class="sec pa"><i class="lab">${L.s_ident}</i>
+    <div>${n.faktura.logo ? `<img class="plogo" src="${esc(n.faktura.logo)}" alt="">` : ''}<h4>${L.dodavatel}</h4><b>${esc(f.nazev)}</b><br>${esc(f.ulice)}<br>${esc(f.psc)} ${esc(f.mesto)}<br>${statNazev('CZ', lang)}<br>
+      <span class="nw">${L.ic}: ${esc(f.ico)}</span>&nbsp;&nbsp;&nbsp; <span class="nw">${L.dic}: ${esc(f.dic)}</span>${zap ? `<div class="pzap">${esc(zap)}</div>` : ''}
+      ${f.email || f.telefon ? `<div class="pct"><h4>${L.kontakt}</h4><div class="kv2">${f.email ? `<span>${L.email}:</span><span>${esc(f.email)}</span>` : ''}${f.telefon ? `<span>${L.telefon}:</span><span>${esc(f.telefon)}</span>` : ''}</div></div>` : ''}</div>
+    <div><div class="ptit"><span>${d.druh === 'dobropis' ? L.dobropis : L.faktura}</span><b>${esc(d.cislo)}</b></div>
+      <h4>${L.odberatel}</h4><b>${esc(p.nazev)}</b><br>${esc(p.ulice || '')}<br>${esc(p.psc || '')} ${esc(p.mesto || '')}<br>${esc(stat)}<br>
+      ${p.ico ? `<span class="nw">${L.ic}: ${esc(p.ico)}</span>&nbsp;&nbsp;&nbsp; ` : ''}${p.dic ? `<span class="nw">${L.dic}: ${esc(p.dic)}</span>` : ''}
+      ${d.objednavka ? `<div class="pob">${L.objednavka}: <b>${esc(d.objednavka)}</b></div>` : ''}${d.k_dokladu ? `<div class="pob">${L.k_dokladu}: <b>${esc(d.k_dokladu)}</b></div>` : ''}</div></div>
   <div class="pd"><span>${L.vystaveno}: <b>${fd(d.datum_vystaveni)}</b></span><span>${L.duzp}: <b>${fd(d.duzp)}</b></span><span>${L.splatnost}: <b>${fd(d.splatnost)}</b></span></div>
-  <div class="pb"><div><small>${L.ucet}</small><b>${esc(cizi ? '' : u.cislo || '')}</b>${cizi ? '' : '<br>'}IBAN: ${esc(u.iban_tisk || ibanTisk(u.iban))}<br>BIC/SWIFT: ${esc(u.swift || '')}</div>
-    <div>${cizi ? `<small>${L.ref}</small><b class="big">${esc(d.cislo)}</b><br>${L.zpusob}` : `<small>${L.symbol}</small>${L.vs}: <b>${esc(d.vs || '')}</b><br>${L.ks}: <b>${esc(f.konstantni_symbol || '')}</b><br>${L.zpusob}`}</div>
-    <div class="r"><small>${L.k_uhrade}</small><b class="big">${kc(d.soucty.celkem, mena)}</b></div>
-    ${qr ? `<div class="qr">${qrSvg(qr.text)}<small>${qr.typ === 'epc' ? 'SEPA QR' : L.qr}</small></div>` : ''}</div>
-  <table class="pi"><thead><tr><th>${L.popis}</th><th class="r">${L.mnozstvi}</th><th class="r">${L.cena}</th><th class="r">${L.dph_pct}</th><th class="r">${L.bez_dph}</th><th class="r">${L.dph}</th><th class="r">${L.celkem}</th></tr></thead>
-  <tbody>${d.polozky.map(it => `<tr><td>${esc(it.nazev)}</td><td class="r">${fmt(it.mnozstvi)} ${esc(it.jednotka || '')}</td><td class="r">${fmt(it.cena)}</td><td class="r">${it.sazba}</td><td class="r">${fmt(it.zaklad)}</td><td class="r">${fmt(it.dph)}</td><td class="r"><b>${fmt(it.celkem)}</b></td></tr>`).join('')}</tbody></table>
-  ${d.text ? `<p class="ptx">${nb(d.text)}</p>` : ''}
-  <table class="pr"><thead><tr><th>${L.sazba}</th><th class="r">${L.zaklad}</th><th class="r">${L.vyse_dph}</th><th class="r">${L.celkem}</th></tr></thead>
-  <tbody>${Object.keys(rec).sort((a, b) => b - a).map(s => `<tr><td>${s} %</td><td class="r">${kc(rec[s][0], mena)}</td><td class="r">${kc(rec[s][1], mena)}</td><td class="r"><b>${kc(rec[s][0] + rec[s][1], mena)}</b></td></tr>`).join('')}</tbody></table>
-  <div class="ptot"><span>${L.celkem_k_uhrade}:</span><b>${kc(d.soucty.celkem, mena)}</b></div>
-  ${cizi ? `<p class="r"><b>${kc(d.soucty.celkem_czk)}</b><br><small>${L.kurz}: ${fmt(d.kurz, 3)} Kč / 1 ${mena}</small></p>` : ''}
-  ${d.text_rezim ? `<p class="ptx"><b>${nb(d.text_rezim)}</b></p>` : ''}
-  ${cizi && d.druh !== 'dobropis' ? `<p class="phint">${esc(L.ref_hint.replace('{n}', d.cislo))}</p>` : ''}
-  <div class="pf">${L.vystavil}: ${esc(f.nazev)}, ${fd(d.datum_vystaveni)}</div></div>`;
+  <div class="sec s2"><div class="band"><i class="lab">${L.s_plat}</i>
+      <div><small>${L.ucet}</small>${!cizi && u.cislo ? `<b>${esc(u.cislo)}</b><br>` : ''}IBAN: ${esc(u.iban_tisk || ibanTisk(u.iban))}<br>${u.swift ? 'BIC/SWIFT: ' + esc(u.swift) : ''}</div>
+      <div><small>${cizi ? L.ref : L.symbol}</small>${cizi ? `<b class="pbig">${esc(d.cislo)}</b>` : `<div class="kv2"><span>${L.vs}:</span><b>${esc(d.vs || '')}</b>${f.konstantni_symbol ? `<span>${L.ks}:</span><b>${esc(f.konstantni_symbol)}</b>` : ''}</div>`}</div>
+      <div class="r"><small>${L.zpusob}</small><small style="margin-top:3mm">${L.k_uhrade}</small><b class="pbig">${kc(d.soucty.celkem, mena)}</b></div></div>
+    ${qr ? `<div class="pqr">${qrSvg(qr.text)}<small>${qr.typ === 'epc' ? 'SEPA QR' : L.qr}</small></div>` : '<div></div>'}</div>
+  <div class="sec s3"><i class="lab">${L.s_fakt}</i>
+    <table class="pi"><thead><tr><th>${L.popis}</th><th class="r">${L.mnozstvi}</th><th class="r">${L.cena}</th><th class="r">${L.dph_pct}</th><th class="r">${L.bez_dph}</th><th class="r">${L.dph}</th><th class="r tot">${L.celkem}</th></tr></thead>
+    <tbody>${d.polozky.map(it => `<tr><td>${esc(it.nazev)}</td><td class="r">${fmt(it.mnozstvi)}${it.jednotka ? ' ' + esc(it.jednotka) : ''}</td><td class="r">${fmt(jedn(it))}</td><td class="r">${it.sazba}</td><td class="r">${fmt(it.zaklad)}</td><td class="r">${fmt(it.dph)}</td><td class="r tot">${fmt(it.celkem)}</td></tr>`).join('')}</tbody></table>
+    ${d.text ? `<p class="ptx">${nb(d.text)}</p>` : ''}</div>
+  <div class="sec s4"><i class="lab">${L.s_rekap}</i>
+    <table class="pr"><thead><tr><th>${L.sazba}</th><th class="r">${L.zaklad}</th><th class="r">${L.vyse_dph}</th><th class="r">${L.celkem}</th></tr></thead>
+    <tbody>${sazby.map(s => `<tr><td>${s} %</td><td class="r">${kc(rec[s].z, mena)}</td><td class="r">${kc(rec[s].d, mena)}</td><td class="r"><b>${kc(rec[s].z + rec[s].d, mena)}</b></td></tr>`).join('')}
+      ${sazby.length > 1 || true ? `<tr class="sum"><td>${L.celkem}</td><td class="r">${kc(sumR('z'), mena)}</td><td class="r">${kc(sumR('d'), mena)}</td><td class="r">${kc(sumR('z') + sumR('d'), mena)}</td></tr>` : ''}</tbody></table>
+    ${cizi && maDph ? `<table class="pr pczk"><thead><tr><th>${L.rekap_czk} (${L.kurz} ${fmt(d.kurz, 3)})</th><th class="r">${L.zaklad}</th><th class="r">${L.vyse_dph}</th><th class="r">${L.celkem}</th></tr></thead><tbody>${sazby.map(s => `<tr><td>${s} %</td><td class="r">${kc(rec[s].zc)}</td><td class="r">${kc(rec[s].dc)}</td><td class="r">${kc(rec[s].zc + rec[s].dc)}</td></tr>`).join('')}</tbody></table>` : ''}
+    <div class="ptot"><span>${L.celkem_k_uhrade}:</span><b>${kc(d.soucty.celkem, mena)}</b></div>
+    ${cizi ? `<p class="pkurz">${kc(d.soucty.celkem_czk)} · ${L.kurz} ČNB: ${fmt(d.kurz, 3)} Kč / 1 ${mena}</p>` : ''}
+    ${d.text_rezim ? `<p class="prz">${nb(d.text_rezim)}</p>` : ''}
+    ${cizi && d.druh !== 'dobropis' ? `<p class="phint">${esc(L.ref_hint.replace('{n}', d.cislo))}</p>` : ''}</div>
+  <div class="pf"><span>${L.vystavil}: ${esc(f.nazev)}, ${fd(d.datum_vystaveni)}</span><span>${esc(f.nazev)} · ${L.ic} ${esc(f.ico)} · ${L.dic} ${esc(f.dic)}</span></div></div>`;
 }
 const vypln = (t, d) => t.replace(/\{n\}/g, d.cislo).replace(/\{castka\}/g, kc(d.soucty.celkem, d.mena)).replace(/\{splatnost\}/g, fd(d.splatnost)).replace(/\{firma\}/g, Store.firma().nazev || '');
 A.mail = async (c, upo) => { const d = Store.get(c, 'vydana'), L = L10N[d.jazyk] || L10N.cs, k = Store.kontakt((d.partner || {}).ico) || Store.kontakt((d.partner || {}).dic) || Store.kontakt((d.partner || {}).nazev) || {};
@@ -3379,7 +3419,7 @@ V.vydana = cislo => {
     ${d.storno || d.druh === 'dobropis' ? '' : `<button onclick="A.dobropis('${c}')">Dobropis</button>`}<button onclick="A.jakoSablonu('${c}')">Jako šablonu</button>
     ${d.storno ? '' : `<button class="dng" onclick="A.storno('${c}','vydana')">Storno</button>`}</div>
     <p class="muted">${stavTag(d)} ${(d.uhrady || []).map(u => `úhrada ${fd(u.datum)} ${fmt(u.castka)}${u.kurz ? ' (kurz ' + fmt(u.kurz, 3) + ')' : ''}${u.banka_id ? ' · Fio' : ''}`).join(', ')}${d.odeslano ? ' · odesláno ' + fd(d.odeslano) : ''} · verze ${d._ver < 1 ? 'z iDokladu' : d._ver}
-    ${(d.uhrady || []).length && !d.storno ? ` · <a href="#" onclick="A.zrusUhrady('${c}','vydana');return false">zrušit úhrady</a>` : ''}</p><div id="ask"></div></div>${invoiceHtml(d)}`;
+    ${(d.uhrady || []).length && !d.storno ? ` · <a href="#" onclick="A.zrusUhrady('${c}','vydana');return false">zrušit úhrady</a>` : ''}</p>${d.storno ? '' : `<div class="row">${prepinac('', d.dan_z_prijmu !== false, DAN_LBL, `onchange="A.danToggle('${c}','vydana',this.checked)"`)}<span class="muted">– nastavení se na faktuře nezobrazuje</span></div>`}<div id="ask"></div></div><div class="pwrap">${invoiceHtml(d)}</div>`;
 };
 A.zrusUhrady = async (c, typ) => { await novaVerze(Store.get(c, typ), {uhrady: []}); toast('Úhrady zrušeny.'); render(); };
 
@@ -3404,7 +3444,7 @@ A.uhradaOk = async (c, typ) => { const v = collect($('#ask')), d = Store.get(c, 
 function blankVydana(pre) {
   const n = Store.nast(), t = today();
   return Object.assign({typ: 'vydana', mode: 'new', druh: 'faktura', k_dokladu: '', odberatel: '', cislo: '', datum_vystaveni: t, duzp: t, splatnost: addDays(t, n.faktura.splatnost_dni), mena: 'CZK', kurz: '',
-    rezim: 'tuzemsko', jazyk: 'cs', objednavka: '', text: n.faktura.text_cs, popis: '', items: [{nazev: '', mnozstvi: 1, jednotka: '', cena: 0, sazba: 21}]}, pre || {});
+    rezim: 'tuzemsko', jazyk: 'cs', objednavka: '', text: n.faktura.text_cs, popis: '', dan_z_prijmu: true, items: [{nazev: '', mnozstvi: 1, jednotka: '', cena: 0, typ_ceny: 'bez_dph', sazba: 21}]}, pre || {});
 }
 const defText = (c, jazyk) => { const n = Store.nast(); return c && c.text_na_fakture ? c.text_na_fakture : (n.faktura['text_' + jazyk] ?? n.faktura.text_cs); };
 function applyKontakt(F, k) {
@@ -3415,14 +3455,14 @@ function applyKontakt(F, k) {
   F.items.forEach(i => i.sazba = REZIM[F.rezim].sazba);
 }
 A.upravVydanou = c => { const d = Store.get(c, 'vydana'); F = Object.assign(docToForm(d), {mode: 'edit', _old: d, druh: d.druh || 'faktura', k_dokladu: d.k_dokladu || ''}); go('vydana-form'); };
-A.dobropis = c => { const d = Store.get(c, 'vydana'), t = today(), L = L10N[d.jazyk] || L10N.cs; F = Object.assign(docToForm(d), {mode: 'new', druh: 'dobropis', k_dokladu: d.cislo, cislo: '', datum_vystaveni: t, duzp: t, splatnost: addDays(t, 14), text: `${L.k_dokladu} ${d.cislo}.`});
+A.dobropis = c => { const d = Store.get(c, 'vydana'), t = today(), L = L10N[d.jazyk] || L10N.cs; F = Object.assign(docToForm(d), {mode: 'new', druh: 'dobropis', k_dokladu: d.cislo, cislo: '', datum_vystaveni: t, duzp: t, splatnost: addDays(t, 14), text: `${L.k_dokladu} ${d.cislo}.\n${L.duvod}: `});
   F.items.forEach(i => i.mnozstvi = -Math.abs(+i.mnozstvi || 1)); go('vydana-form'); };
 const Cenik = () => Object.keys(Store.files).filter(p => p.startsWith('cenik/')).map(p => Store.files[p]).sort((a, b) => (a.nazev || '').localeCompare(b.nazev || '', 'cs'));
-function nabidka() { const m = new Map(); for (const c of Cenik()) m.set(c.nazev, {cena: c.cena, jednotka: c.jednotka});
+function nabidka() { const m = new Map(); for (const c of Cenik()) m.set(c.nazev, {cena: c.cena, jednotka: c.jednotka, typ_ceny: c.typ_ceny || 'bez_dph'});
   const k = F && Store.kontakt(F.odberatel), nz = k && k.nazev;
-  for (const d of Store.docs().filter(d => d.typ === 'vydana' && !d.storno && (!nz || (d.partner || {}).nazev === nz)).sort((a, b) => b.datum_vystaveni.localeCompare(a.datum_vystaveni)).slice(0, 24)) for (const p of d.polozky) if (p.nazev && !m.has(p.nazev)) m.set(p.nazev, {cena: p.cena, jednotka: p.jednotka});
+  for (const d of Store.docs().filter(d => d.typ === 'vydana' && !d.storno && (!nz || (d.partner || {}).nazev === nz)).sort((a, b) => b.datum_vystaveni.localeCompare(a.datum_vystaveni)).slice(0, 24)) for (const p of d.polozky) if (p.nazev && !m.has(p.nazev)) m.set(p.nazev, {cena: p.cena, jednotka: p.jednotka, typ_ceny: p.typ_ceny || 'bez_dph'});
   return m; }
-A.itemPick = (i, val) => { if (!F || F.typ !== 'vydana') return; const h = nabidka().get(val); if (h && !(+F.items[i].cena)) { A.read(); F.items[i].nazev = val; F.items[i].cena = h.cena; F.items[i].jednotka = h.jednotka || ''; render(); } };
+A.itemPick = (i, val) => { if (!F || F.typ !== 'vydana') return; const h = nabidka().get(val); if (h && !(+F.items[i].cena)) { A.read(); F.items[i].nazev = val; F.items[i].cena = h.cena; F.items[i].jednotka = h.jednotka || ''; F.items[i].typ_ceny = h.typ_ceny; render(); } };
 A.fch = what => { A.read(); if (what === 'odb') applyKontakt(F, F.odberatel); if (what === 'rezim') F.items.forEach(i => i.sazba = REZIM[F.rezim].sazba);
   if (what === 'jazyk') F.text = defText(Store.kontakt(F.odberatel), F.jazyk);
   if (what === 'datum' && F.typ === 'vydana') { const c = Store.kontakt(F.odberatel) || {}; F.duzp = F.datum_vystaveni; F.splatnost = addDays(F.datum_vystaveni, c.splatnost_dni || Store.nast().faktura.splatnost_dni); }
@@ -3430,7 +3470,7 @@ A.fch = what => { A.read(); if (what === 'odb') applyKontakt(F, F.odberatel); if
 V['vydana-form'] = () => {
   if (!F || F.typ !== 'vydana') return V.vydane();
   const ks = Store.kontakty(), dob = F.druh === 'dobropis';
-  return `<h1>${F.mode === 'edit' ? 'Úprava dokladu ' + esc(F.cislo) : dob ? 'Opravný daňový doklad k faktuře ' + esc(F.k_dokladu) : 'Nová faktura'}</h1><div id="form" class="card">
+  return `<h1>${F.mode === 'edit' ? 'Úprava dokladu ' + esc(F.cislo) : dob ? 'Opravný daňový doklad k faktuře ' + esc(F.k_dokladu) : 'Nová faktura'}</h1><div id="form" class="card"><div class="row rgt">${prepinac('dan_z_prijmu', F.dan_z_prijmu !== false, DAN_LBL)}</div>
   <div class="grid">${sel('Odběratel', 'odberatel', F.odberatel, [['', '— vyber —']].concat(ks.map(k => [k.klic, k.nazev])), `onchange="A.fch('odb')"`)}
   ${fld('Číslo (prázdné = další v řadě)', 'cislo', F.cislo, 'text', F.mode === 'edit' ? 'disabled' : '')}
   ${fld('Datum vystavení', 'datum_vystaveni', F.datum_vystaveni, 'date', `onchange="A.fch('datum')"`)}${fld('Datum zdan. plnění', 'duzp', F.duzp, 'date')}${fld('Splatnost', 'splatnost', F.splatnost, 'date')}
@@ -3438,8 +3478,8 @@ V['vydana-form'] = () => {
   ${F.mena !== 'CZK' ? `<label class="f"><span>Kurz ČNB k DUZP <a href="#" onclick="A.kurz();return false">načíst</a></span><input data-k="kurz" inputmode="decimal" value="${esc(F.kurz)}" oninput="F.kurz=this.value;A.sum()"></label>` : ''}
   ${sel('Jazyk faktury', 'jazyk', F.jazyk, Object.keys(L10N).map(k => [k, L10N[k].jazyk]), `onchange="A.fch('jazyk')"`)}${fld('Objednávka', 'objednavka', F.objednavka)}${fld('Interní popis', 'popis', F.popis)}</div>
   <datalist id="cenik">${[...nabidka().keys()].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-  <div class="tw"><table class="items"><thead><tr><th>Položka</th><th>Množství</th><th>MJ</th><th>Cena za MJ bez DPH</th><th>DPH %</th><th></th></tr></thead><tbody>${itemsRows()}</tbody></table></div>
-  <button onclick="A.read();F.items.push({nazev:'',mnozstvi:${dob ? -1 : 1},jednotka:'',cena:0,sazba:REZIM[F.rezim].sazba});render()">+ položka</button>
+  <div class="tw"><table class="items"><thead><tr><th>Položka</th><th>Množství</th><th>MJ</th><th>Cena za MJ</th><th>Typ ceny</th><th>DPH %</th><th></th></tr></thead><tbody>${itemsRows()}</tbody></table></div>
+  <button onclick="A.read();F.items.push({nazev:'',mnozstvi:${dob ? -1 : 1},jednotka:'',cena:0,typ_ceny:'bez_dph',sazba:REZIM[F.rezim].sazba});render()">+ položka</button>
   ${dob ? '<p class="muted">U opravného dokladu zadej záporné množství (částka, o kterou se původní faktura snižuje).</p>' : ''}
   <label class="f wide"><span>Text na faktuře</span><textarea data-k="text" rows="2">${esc(F.text)}</textarea></label>
   <div id="sum" class="sum"></div><div class="row"><button class="pri" onclick="A.ulozVydanou()">Uložit ${dob ? 'doklad' : 'fakturu'}</button><button onclick="go('vydane')">Zrušit</button></div></div>`;
@@ -3464,7 +3504,7 @@ A.ulozVydanou = async () => {
       partner: {nazev: c.nazev, ulice: c.ulice, mesto: c.mesto, psc: c.psc, stat: c.stat, stat_nazev: c.stat_nazev, ico: c.ico || null, dic: c.dic || null, email: c.email || null},
       datum_vystaveni: F.datum_vystaveni, duzp: F.duzp, datum_uplatneni: F.duzp, splatnost: F.splatnost, mena: F.mena, kurz, kurz_mnozstvi: 1, rezim: F.rezim, jazyk: F.jazyk,
       polozky, soucty, ucet: {cislo: ucet.cislo, iban: ucet.iban, iban_tisk: ucet.iban_tisk || ibanTisk(ucet.iban), swift: ucet.swift, banka: ucet.banka}, text: F.text, text_rezim: R['text_' + F.jazyk] || R.text_en || null,
-      objednavka: F.objednavka || null, popis: F.popis || c.nazev, uhrady: old ? (old.uhrady || []) : [], dan_z_prijmu: true, zdroj: 'fakturace-web', vytvoreno: new Date().toISOString().slice(0, 19)};
+      objednavka: F.objednavka || null, popis: F.popis || c.nazev, uhrady: old ? (old.uhrady || []) : [], dan_z_prijmu: F.dan_z_prijmu !== false, zdroj: 'fakturace-web', vytvoreno: new Date().toISOString().slice(0, 19)};
     if (dob) { d.druh = 'dobropis'; d.k_dokladu = F.k_dokladu; }
     if (old && old.odeslano) d.odeslano = old.odeslano;
     const q = payQr(d, f); d.qr = q && q.typ === 'spayd' ? q.text : null;
@@ -3654,6 +3694,7 @@ V.nastaveni = () => {
   const f = Store.firma(), n = Store.nast(), u = f.ucty || {}, c = u.CZK || {}, e = u.EUR || {}, o = n.osoba, rok = new Date().getFullYear(), p = Dane.param(rok);
   return `<h1>Nastavení</h1>
   <div class="card" id="s-firma"><h3>Firma</h3><div class="grid">${fld('Název / jméno', 'nazev', f.nazev)}${fld('Ulice a číslo', 'ulice', f.ulice)}${fld('Město', 'mesto', f.mesto)}${fld('PSČ', 'psc', f.psc)}${fld('IČO', 'ico', f.ico)}${fld('DIČ', 'dic', f.dic)}${fld('E-mail', 'email', f.email)}${fld('Telefon', 'telefon', f.telefon)}${fld('Konstantní symbol', 'konstantni_symbol', f.konstantni_symbol)}</div>
+  <label class="f wide"><span>Údaj o zápisu do evidence (§ 435 občanského zákoníku, tiskne se pod dodavatelem; v angličtině a němčině se výchozí text přeloží)</span><input data-k="zapis" value="${esc(f.zapis === undefined || f.zapis === null ? L10N.cs.zapis : f.zapis)}"></label>
   <h3>Bankovní účty</h3><div class="grid">${fld('Účet CZK', 'czk_cislo', c.cislo)}${fld('IBAN CZK', 'czk_iban', c.iban)}${fld('SWIFT CZK', 'czk_swift', c.swift)}${fld('Účet EUR', 'eur_cislo', e.cislo)}${fld('IBAN EUR', 'eur_iban', e.iban)}${fld('SWIFT EUR', 'eur_swift', e.swift)}</div>
   <div class="row"><button class="pri" onclick="A.ulozFirmu()">Uložit firmu a účty</button></div></div>
   <div class="card" id="s-nast"><h3>Číselné řady</h3><p class="muted">RRRR = rok, RR = rok dvoumístně, MM = měsíc, NNN = pořadí v roce (počet N = počet číslic). Další číslo: vydané <b>${esc(tryNext(n.rady.vydane, 'vydana'))}</b>, přijaté <b>${esc(tryNext(n.rady.prijate, 'prijata'))}</b>.</p>

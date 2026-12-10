@@ -3180,27 +3180,34 @@ const Banka = (() => {
   }
   const klic = s => bezDia(s).toLowerCase().replace(/[^a-z0-9]/g, '');
   const zbyva = d => r2((+(d.soucty || {}).celkem || 0) - (d.uhrady || []).reduce((s, u) => s + (+u.castka || 0), 0));
-  /* Párování: 1) variabilní symbol, 2) číslo faktury kdekoli v textu platby (SEPA platby VS nemají), 3) shodná částka a měna u jediného otevřeného dokladu */
+  /* Párování běží na tři kola přes VŠECHNY pohyby, aby slabší shoda nikdy nevzala doklad platbě se správným VS:
+     1) variabilní symbol, 2) číslo faktury kdekoli v textu platby (SEPA platby VS nemají), 3) shodná částka a měna u jediného otevřeného dokladu.
+     Jen podle částky se nepáruje platba, která má jiný VS než doklad, ani platba starší než 7 dní před vystavením dokladu. */
   function match(txs, docs) {
+    const bezNul = v => digits(v).replace(/^0+/, ''), vsDokladu = d => [d.vs, d.typ === 'vydana' ? digits(d.cislo) : null].map(bezNul).filter(Boolean);
+    const cisla = d => [d.cislo, d.vs, d.externi_cislo].filter(v => v && klic(v).length >= 5).map(klic);
     const znam = new Set(); for (const d of docs) for (const u of (d.uhrady || [])) if (u.banka_id) znam.add(String(u.banka_id));
-    const open = docs.filter(d => !d.storno && d.druh !== 'dobropis' && zbyva(d) > 0.004), out = [], pouzito = new Set();
-    for (const tx of txs) {
-      if (!tx.castka) continue;
-      if (znam.has(String(tx.id))) { out.push({tx, stav: 'hotovo'}); continue; }
-      const prijem = tx.castka > 0, kand = open.filter(d => d.typ === (prijem ? 'vydana' : 'prijata') && !pouzito.has(d.typ + d.cislo)), castka = Math.abs(tx.castka);
-      const blob = klic([tx.vs, tx.zprava, tx.ident, tx.komentar, tx.reference].join(' ')), vs = digits(tx.vs).replace(/^0+/, '');
-      const cisla = d => [d.cislo, d.vs, d.externi_cislo].filter(v => v && klic(v).length >= 5).map(klic);
-      let doc = vs ? kand.find(d => [d.vs, d.typ === 'vydana' ? digits(d.cislo) : null].some(v => v && String(v).replace(/^0+/, '') === vs)) : null, jak = doc ? 'vs' : '';
-      if (!doc) { doc = kand.find(d => cisla(d).some(c => blob.includes(c))); if (doc) jak = 'cislo'; }
-      if (!doc) { const stejne = kand.filter(d => (d.mena || 'CZK') === tx.mena && Math.abs(zbyva(d) - castka) < 0.005);
-        const jmeno = stejne.filter(d => { const a = klic((d.partner || {}).nazev).slice(0, 8), b = klic(tx.nazev + ' ' + tx.ident + ' ' + tx.zprava); return a.length >= 4 && b.includes(a); });
-        if (jmeno.length === 1) { doc = jmeno[0]; jak = 'castka+nazev'; } else if (stejne.length === 1) { doc = stejne[0]; jak = 'castka'; } }
-      if (!doc) { out.push({tx, stav: 'nenalezeno'}); continue; }
-      pouzito.add(doc.typ + doc.cislo);
-      const menaOk = (doc.mena || 'CZK') === tx.mena, rozdil = menaOk ? r2(castka - zbyva(doc)) : null;
-      out.push({tx, doc, jak, stav: 'navrh', jiste: (jak === 'vs' || jak === 'cislo') && menaOk && Math.abs(rozdil) < 0.005, rozdil, menaOk});
+    const platne = docs.filter(d => !d.storno && d.druh !== 'dobropis'), open = platne.filter(d => zbyva(d) > 0.004), pouzito = new Set(), rucni = new Set();
+    const L = txs.filter(tx => tx.castka).map(tx => ({tx, typ: tx.castka > 0 ? 'vydana' : 'prijata', castka: Math.abs(tx.castka), vs: bezNul(tx.vs), blob: klic([tx.vs, tx.zprava, tx.ident, tx.komentar, tx.reference].join(' '))}));
+    const podleVs = (x, d) => !!x.vs && vsDokladu(d).includes(x.vs), podleCisla = (x, d) => cisla(d).some(c => x.blob.includes(c));
+    const kand = x => open.filter(d => d.typ === x.typ && !pouzito.has(d.typ + d.cislo)), prirad = (x, d, jak) => { if (d) { x.doc = d; x.jak = jak; pouzito.add(d.typ + d.cislo); } }, volne = () => L.filter(x => !x.doc && !x.hotovo);
+    for (const x of L) if (znam.has(String(x.tx.id))) x.hotovo = true;
+    /* úhrada zapsaná ručně nebo převzatá z iDokladu (bez ID z banky): platba se stejným VS či číslem a částkou už je vyřízená */
+    for (const x of volne()) for (const d of platne) { if (x.hotovo || d.typ !== x.typ || (d.mena || 'CZK') !== x.tx.mena || !(podleVs(x, d) || podleCisla(x, d))) continue;
+      const i = (d.uhrady || []).findIndex((u, i) => !u.banka_id && Math.abs((+u.castka || 0) - x.castka) < 0.005 && !rucni.has(d.typ + d.cislo + '#' + i)); if (i >= 0) { x.hotovo = true; rucni.add(d.typ + d.cislo + '#' + i); } }
+    for (const x of volne()) prirad(x, kand(x).find(d => podleVs(x, d)), 'vs');
+    for (const x of volne()) prirad(x, kand(x).find(d => podleCisla(x, d)), 'cislo');
+    for (const x of volne()) {
+      const stejne = kand(x).filter(d => (d.mena || 'CZK') === x.tx.mena && Math.abs(zbyva(d) - x.castka) < 0.005 && !(x.vs && vsDokladu(d).length) && !(d.datum_vystaveni && x.tx.datum && x.tx.datum < addDays(d.datum_vystaveni, -7)));
+      const jmeno = stejne.filter(d => { const a = klic((d.partner || {}).nazev).slice(0, 8), b = klic(x.tx.nazev + ' ' + x.tx.ident + ' ' + x.tx.zprava); return a.length >= 4 && b.includes(a); });
+      if (jmeno.length === 1) prirad(x, jmeno[0], 'castka+nazev'); else if (stejne.length === 1) prirad(x, stejne[0], 'castka');
     }
-    return out;
+    return L.map(({tx, doc, jak, hotovo, castka}) => {
+      if (hotovo) return {tx, stav: 'hotovo'};
+      if (!doc) return {tx, stav: 'nenalezeno'};
+      const menaOk = (doc.mena || 'CZK') === tx.mena, rozdil = menaOk ? r2(castka - zbyva(doc)) : null;
+      return {tx, doc, jak, stav: 'navrh', jiste: (jak === 'vs' || jak === 'cislo') && menaOk && Math.abs(rozdil) < 0.005, rozdil, menaOk};
+    });
   }
   return {parseFio, match, zbyva};
 })();
@@ -3702,7 +3709,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.9.1';
+const VERZE = '2.9.2';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -4154,21 +4161,22 @@ const workerKod = () => `export default { async fetch(req) {
 V.banka = () => {
   const n = Store.nast(), auto = n.banka.proxy && fioTokeny().some(t => t.token), od = addDays(today(), -35);
   let body = '';
-  if (bank) { const nav = bank.filter(b => b.stav === 'navrh'), nen = bank.filter(b => b.stav === 'nenalezeno' && b.tx.castka > 0), hot = bank.filter(b => b.stav === 'hotovo').length;
-    const otev = Store.docs().filter(d => d.typ === 'vydana' && !d.storno && Banka.zbyva(d) > 0.004);
+  if (bank) { const nav = bank.filter(b => b.stav === 'navrh'), nen = bank.filter(b => b.stav === 'nenalezeno' && b.tx.castka > 0), odch = bank.filter(b => b.stav === 'nenalezeno' && b.tx.castka < 0), hot = bank.filter(b => b.stav === 'hotovo').length;
+    const otev = Store.docs().filter(d => !d.storno && d.druh !== 'dobropis' && Banka.zbyva(d) > 0.004), hlavicka = '<thead><tr><th>Datum</th><th class="r">Částka</th><th>Plátce / příjemce a text platby</th><th>Doklad</th><th>Zapsat</th></tr></thead>';
     const radek = (b, i) => { const t = b.tx, pop = [t.nazev, t.vs ? 'VS ' + t.vs : '', t.zprava, t.reference && t.reference !== t.zprava ? 'ref. ' + t.reference : '', t.ident !== t.nazev ? t.ident : ''].filter(Boolean).join(' · ');
-      return `<tr><td class="nw">${fd(t.datum)}</td><td class="r"><b>${kc(t.castka, t.mena)}</b></td><td>${esc(pop)}</td><td>${b.doc ? `<a href="#" onclick="go('${b.doc.typ}','${esc(b.doc.cislo)}');return false">${esc(b.doc.cislo)}</a> ${esc((b.doc.partner || {}).nazev)}<br><span class="tag ${b.jiste ? 'ok' : 'warn'}">${{vs: 'variabilní symbol', cislo: 'číslo faktury v textu platby', castka: 'jen shoda částky', 'castka+nazev': 'částka a název plátce'}[b.jak]}</span>${!b.menaOk ? ' <span class="tag warn">jiná měna – kurz se dopočítá z platby</span>' : b.rozdil ? ` <span class="tag bad">rozdíl ${fmt(b.rozdil)}</span>` : ''}`
-        : `<select onchange="A.bankRucne(${i},this.value)"><option value="">— nepárovat —</option>${otev.map(d => `<option value="${esc(d.cislo)}">${esc(d.cislo)} · ${esc((d.partner || {}).nazev)} · ${kc(Banka.zbyva(d), d.mena)}</option>`).join('')}</select>`}</td>
+      return `<tr><td class="nw">${fd(t.datum)}</td><td class="r"><b>${kc(t.castka, t.mena)}</b></td><td>${esc(pop)}</td><td>${b.doc ? `<a href="#" onclick="go('${b.doc.typ}','${esc(b.doc.cislo)}');return false">${esc(b.doc.cislo)}</a> ${esc((b.doc.partner || {}).nazev)}<br><span class="tag ${b.jiste ? 'ok' : 'warn'}">${{vs: 'variabilní symbol', cislo: 'číslo faktury v textu platby', castka: 'jen shoda částky', 'castka+nazev': 'částka a název protistrany', rucne: 'vybráno ručně'}[b.jak]}</span>${!b.menaOk ? ' <span class="tag warn">jiná měna – kurz se dopočítá z platby</span>' : b.rozdil ? ` <span class="tag bad">rozdíl ${fmt(b.rozdil)}</span>` : ''}`
+        : `<select onchange="A.bankRucne(${i},this.value)"><option value="">— nepárovat —</option>${otev.filter(d => d.typ === (t.castka > 0 ? 'vydana' : 'prijata')).map(d => `<option value="${esc(d.cislo)}">${esc(d.cislo)} · ${esc((d.partner || {}).nazev)} · ${kc(Banka.zbyva(d), d.mena)}</option>`).join('')}</select>`}</td>
         <td>${b.doc ? `<input type="checkbox" ${b.ok ? 'checked' : ''} onchange="bank[${i}].ok=this.checked">` : ''}</td></tr>`; };
-    body = `<div class="cards"><div class="card stat"><span>Pohybů ve výpisu</span><b>${bank.length}</b></div><div class="card stat ok"><span>Spárováno k zapsání</span><b>${nav.length}</b></div><div class="card stat"><span>Příchozí bez dokladu</span><b>${nen.length}</b></div><div class="card stat"><span>Už zapsáno dříve</span><b>${hot}</b></div></div>
-    ${nav.length + nen.length ? `<div class="card flat"><div class="tw"><table><thead><tr><th>Datum</th><th class="r">Částka</th><th>Plátce / příjemce a text platby</th><th>Doklad</th><th>Zapsat</th></tr></thead><tbody>${bank.map((b, i) => b.stav === 'navrh' || (b.stav === 'nenalezeno' && b.tx.castka > 0) ? radek(b, i) : '').join('')}</tbody></table></div></div>
-    <div class="row"><button class="pri" onclick="A.bankZapis()">Zapsat zaškrtnuté úhrady</button><button onclick="bank=null;render()">Zahodit výpis</button></div>` : '<div class="card muted">Ve výpisu není žádná nová platba k dokladům v evidenci.</div>'}`;
+    body = `<div class="cards"><div class="card stat"><span>Pohybů ve výpisu</span><b>${bank.length}</b></div><div class="card stat ok"><span>Spárováno k zapsání</span><b>${nav.length}</b></div><div class="card stat"><span>Příchozí bez dokladu</span><b>${nen.length}</b></div><div class="card stat"><span>Odchozí bez dokladu</span><b>${odch.length}</b></div><div class="card stat"><span>Už zapsáno dříve</span><b>${hot}</b></div></div>
+    ${nav.length + nen.length ? `<div class="card flat"><div class="tw"><table>${hlavicka}<tbody>${bank.map((b, i) => b.stav === 'navrh' || (b.stav === 'nenalezeno' && b.tx.castka > 0) ? radek(b, i) : '').join('')}</tbody></table></div></div>
+    <div class="row"><button class="pri" onclick="A.bankZapis()">Zapsat zaškrtnuté úhrady</button><button onclick="bank=null;render()">Zahodit výpis</button></div>` : '<div class="card muted">Ve výpisu není žádná nová platba k dokladům v evidenci.</div><div class="row"><button onclick="bank=null;render()">Zahodit výpis</button></div>'}
+    ${odch.length ? `<details class="card"><summary>Odchozí platby bez dokladu (${odch.length})</summary><p class="muted">Platby, ke kterým se nenašel neuhrazený přijatý doklad. Když k některé doklad patří, vyber ho.</p><div class="tw"><table>${hlavicka}<tbody>${bank.map((b, i) => b.stav === 'nenalezeno' && b.tx.castka < 0 ? radek(b, i) : '').join('')}</tbody></table></div></details>` : ''}`;
   }
   return `<div class="hd"><h1>Banka</h1></div>
   <div class="card"><h3>Načíst pohyby z Fio banky</h3><div class="row"><label class="btn pri">Nahrát výpis (CSV nebo JSON)<input type="file" accept=".csv,.json,.txt" hidden onchange="A.bankSoubor(this.files[0])"></label>
     ${auto ? `<input type="date" id="b_od" value="${od}"><input type="date" id="b_do" value="${today()}"><button onclick="A.bankFio()">Stáhnout z Fio${fioTokeny().length > 1 ? ' (' + fioTokeny().length + ' účty)' : ''}</button>` : ''}</div>
     <p class="muted">Výpis stáhneš v internetbankingu Fio: Přehledy → Pohyby na účtu → Export → CSV. ${auto ? '' : 'Automatické stahování jedním tlačítkem zapneš v <a href="#nastaveni">Nastavení → Banka</a>.'}
-    Platby se párují podle variabilního symbolu, a pokud chybí (typicky u SEPA plateb v EUR), podle čísla faktury nalezeného kdekoli v textu platby. Shoda jen podle částky je vždy pouze návrh k potvrzení.</p></div>${body}`;
+    Platby se párují podle variabilního symbolu, a pokud chybí (typicky u SEPA plateb v EUR), podle čísla faktury nalezeného kdekoli v textu platby. Shoda jen podle částky je vždy pouze návrh k potvrzení a platba s jiným variabilním symbolem se podle částky nepáruje.</p></div>${body}`;
 };
 function bankNacti(text) { bankZpracuj(Banka.parseFio(text)); }
 function bankZpracuj(txs) { bank = Banka.match(txs, Store.docs()); bank.forEach(b => { if (b.stav === 'navrh') b.ok = !!b.jiste; }); render(); toast(`Načteno ${txs.length} pohybů.`); }
@@ -4182,7 +4190,7 @@ A.bankFio = async () => { const n = Store.nast(), od = $('#b_od').value, doo = $
       vse.push(...Banka.parseFio(await r.text()));
     } catch (e) { chyby.push((t.nazev || 'účet') + ': ' + (e.message === 'Failed to fetch' ? 'prostředník není dostupný – zkontroluj adresu v Nastavení' : e.message)); } }
   if (vse.length || !chyby.length) bankZpracuj(vse); if (chyby.length) toast(chyby.join(' · '), true); };
-A.bankRucne = (i, cislo) => { const b = bank[i]; if (!cislo) return; const d = Store.get(cislo, 'vydana'), menaOk = (d.mena || 'CZK') === b.tx.mena; Object.assign(b, {doc: d, jak: 'castka', stav: 'navrh', jiste: false, menaOk, rozdil: menaOk ? r2(Math.abs(b.tx.castka) - Banka.zbyva(d)) : null, ok: true}); render(); };
+A.bankRucne = (i, cislo) => { const b = bank[i]; if (!cislo) return; const d = Store.get(cislo, b.tx.castka > 0 ? 'vydana' : 'prijata'), menaOk = (d.mena || 'CZK') === b.tx.mena; Object.assign(b, {doc: d, jak: 'rucne', stav: 'navrh', jiste: false, menaOk, rozdil: menaOk ? r2(Math.abs(b.tx.castka) - Banka.zbyva(d)) : null, ok: true}); render(); };
 A.bankZapis = async () => { const sel = bank.filter(b => b.stav === 'navrh' && b.ok); if (!sel.length) return toast('Není nic zaškrtnuto.', true); let nOk = 0;
   for (const b of sel) { const d = Store.get(b.doc.cislo, b.doc.typ), t = b.tx, cizi = d.mena && d.mena !== 'CZK', u = {datum: t.datum, castka: Math.abs(t.castka), banka_id: t.id, zdroj: 'fio'};
     if (!b.menaOk) { u.castka = Banka.zbyva(d); if (t.mena === 'CZK' && u.castka) u.kurz = +(Math.abs(t.castka) / u.castka).toFixed(4); }

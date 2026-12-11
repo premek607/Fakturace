@@ -1,0 +1,205 @@
+# Fakturace
+
+Popis fungování souboru `index.html` (verze aplikace 2.10.0).
+
+## Co to je
+
+Fakturace je webová aplikace pro vedení vydaných faktur a přijatých dokladů OSVČ – plátce DPH v České republice. Celá aplikace je v jediném souboru `index.html`. Nemá vlastní server ani databázi, nic se nesestavuje a neinstaluje. Běží v prohlížeči na Windows i iOS.
+
+Data se ukládají v prohlížeči daného zařízení a synchronizují se přes Google Disk uživatele.
+
+## Spuštění a první nastavení
+
+1. Soubor `index.html` zpřístupněte na adrese s `https://` (například přes GitHub Pages). Přihlášení ke Google účtu z lokálního souboru nefunguje.
+2. V Google Cloud Console zapněte Google Drive API a vytvořte OAuth Client ID typu „Web application“. Do povolených zdrojů JavaScriptu přidejte adresu, na které aplikace běží.
+3. V aplikaci otevřete **Nastavení → Google Disk**, vložte Client ID a zvolte **Uložit a připojit**.
+4. Vyplňte údaje o firmě, bankovní účty, číselné řady, texty faktur a údaje pro finanční úřad.
+
+Na iOS lze stránku přidat na plochu (Sdílet → Přidat na plochu) a otevírat ji jako aplikaci. Na Windows lze v Edge nebo Chrome vytvořit zástupce či stránku nainstalovat jako aplikaci.
+
+Nastavení Client ID a tokenů banky se ukládá jen v zařízení, proto je potřeba ho zadat na každém zařízení zvlášť.
+
+## Části aplikace
+
+| Sekce | K čemu slouží |
+|---|---|
+| Přehled | Fakturováno za rok, neuhrazené a prošlé faktury, DPH za minulý měsíc, odhad daně a pojistného, graf za 12 měsíců, úkoly a největší odběratelé |
+| Vydané faktury | Seznam s hledáním a filtry, export do CSV, vystavování a správa faktur |
+| Přijaté doklady | Evidence nákladových dokladů, import ISDOC, export do CSV |
+| Banka | Načtení pohybů z Fio banky a párování plateb |
+| Kontakty | Adresář s předvolbami pro fakturaci |
+| Ceník | Položky nabízené při psaní faktury |
+| Šablony | Předvyplněné pravidelné faktury |
+| DPH | Přiznání, kontrolní a souhrnné hlášení |
+| Daň z příjmů | Roční výpočet daně, sociálního a zdravotního pojištění |
+| Nastavení | Firma, účty v CZK, EUR a USD, řady, vzhled faktury, daňové údaje, údaje pro finanční úřad, banka, Google Disk, záloha |
+
+Nahoře je hledání napříč doklady a kontakty. Na úzkém displeji se boční menu změní na spodní lištu.
+
+## Vydané faktury
+
+### Vystavení
+
+- Odběratel se vybírá z kontaktů; převezme se jeho režim DPH, měna, jazyk, splatnost, text a číslo objednávky.
+- Číslo se doplní podle číselné řady, lze ho i zadat ručně. Duplicitní číslo aplikace odmítne.
+- Variabilní symbol se tvoří z číslic čísla faktury (nejvýše 10).
+- Měny: CZK, EUR, USD. Pro každou použitou měnu musí být v Nastavení zadaný bankovní účet. U cizí měny je nutný kurz ČNB k datu uskutečnění zdanitelného plnění (DUZP); aplikace ho umí načíst.
+- Jazyk faktury: čeština, angličtina, němčina.
+- Položky lze zadat s DPH i bez DPH (sazby 21, 12 a 0 %).
+
+### Režimy DPH
+
+| Režim | Sazba | Kontrola |
+|---|---|---|
+| Tuzemsko | 21, 12 nebo 0 % | Nelze použít pro odběratele se zahraničním DIČ |
+| Služba do EU (přenesení daňové povinnosti) | 0 % | Odběratel musí mít VAT ID státu EU |
+| Služba mimo EU | 0 % | – |
+
+U režimů se zahraničním odběratelem se na fakturu doplní příslušný právní text.
+
+### Práce s hotovou fakturou
+
+- **Stáhnout PDF** a **Tisk**
+- **Zapsat úhradu** – i částečnou; u cizí měny se k úhradě ukládá kurz ke dni platby
+- **E-mail** a **Upomínka** – otevře předvyplněnou zprávu v poštovním programu, PDF je nutné přiložit ručně
+- **ISDOC** – export elektronické faktury
+- **Upravit**, **Kopie**, **Jako šablonu**
+- **Dobropis** – opravný daňový doklad se záporným množstvím
+- **Storno** – číslo zůstane v řadě, doklad se nepočítá do DPH ani příjmů
+
+Faktura má stav neuhrazeno, částečně uhrazeno, uhrazeno, po splatnosti nebo storno. Přepínačem lze doklad vyřadit z daně z příjmů.
+
+### PDF a QR kód
+
+PDF se vytváří přímo v prohlížeči podle náhledu faktury, s vloženým písmem a vektorovým textem. U faktur v CZK je na faktuře QR Platba, u faktur v EUR SEPA QR (lze vypnout). Faktury v USD QR kód nemají.
+
+Po uložení faktury se PDF automaticky nahraje na Google Disk. Již uložené PDF se nepřepisuje; po úpravě faktury vznikne nový soubor s označením verze.
+
+## Přijaté doklady
+
+- Zadávají se ručně nebo se načtou ze souboru ISDOC.
+- Dodavatele lze vybrat z kontaktů; údaje o kontaktech lze doplnit z registru ARES podle IČO.
+- Každá položka má členění DPH (tuzemský odpočet, majetek, služba nebo zboží z EU, služba ze třetí země, tuzemské přenesení daňové povinnosti, bez vlivu na DPH).
+- Aplikace hlídá, aby stejný doklad od stejného dodavatele nebyl zadán dvakrát.
+- Číslo se přiděluje podle řady a data uplatnění DPH.
+
+## Banka
+
+Výpis z Fio banky lze nahrát jako CSV nebo JSON. Platby se párují s neuhrazenými doklady v tomto pořadí:
+
+1. podle variabilního symbolu,
+2. podle čísla faktury v textu platby (typicky SEPA platby),
+3. podle shodné částky a měny, případně i názvu plátce.
+
+Předem zaškrtnuté jsou jen jisté shody. Úhrady se zapíšou až po potvrzení a již zpracované pohyby se nezapočítají znovu.
+
+### Automatické stahování (volitelné)
+
+Fio nedovoluje volat své API přímo z webové stránky, proto je potřeba prostředník ve vlastním účtu Cloudflare Workers. Jeho kód je připraven v **Nastavení → Banka**. Pro každý účet se používá token s oprávněním pouze ke čtení.
+
+## DPH
+
+Pro zvolený měsíc aplikace spočítá a vytvoří soubory XML pro portál MOJE daně:
+
+- přiznání k DPH (DPHDP3),
+- kontrolní hlášení (DPHKH1),
+- souhrnné hlášení (DPHSHV), pokud je potřeba.
+
+Zobrazí řádky přiznání, seznam zahrnutých dokladů, upozornění a QR kód pro platbu daně.
+
+Omezení:
+
+- Podporováno je měsíční řádné podání.
+- Oddíly kontrolního hlášení pro tuzemské přenesení daňové povinnosti a služby ze třetích zemí (členění 10-11, 12-13, 25) se doplňují ručně.
+- Zařazení opravných daňových dokladů je potřeba zkontrolovat.
+
+## Údaje pro finanční úřad
+
+V **Nastavení → Údaje pro finanční úřad (EPO)** se zadává finanční úřad, kód územního pracoviště, DIČ, jméno, adresa, kontakt a kód činnosti CZ-NACE. Tyto údaje tvoří hlavičku všech XML pro EPO (DPH i daň z příjmů) a přehledu pro ČSSZ.
+
+- Dokud nejsou uložené, předvyplní se z údajů o firmě. Před uložením je zkontrolujte.
+- Ukládají se do `firma.json` jako položka `epo_profil`, takže se synchronizují na všechna zařízení.
+- Položky profilu, které formulář nezobrazuje (například převzaté ze starší evidence), zůstávají při uložení beze změny.
+- Pokud údaje chybí, sekce DPH a Daň z příjmů na to upozorní a nabídnou odkaz do Nastavení.
+
+## Daň z příjmů a pojistné
+
+- Příjmy se počítají podle data úhrady, bez DPH. U cizí měny se používá kurz ke dni úhrady.
+- Výdaje se uplatňují paušálem 80, 60, 40 nebo 30 % včetně zákonných stropů.
+- Výsledkem je daň po slevě na poplatníka, sociální a zdravotní pojištění, doplatky či přeplatky a nové zálohy.
+- Lze stáhnout XML přiznání (DPFDP7) a XML přehledu pro ČSSZ. Údaje pro zdravotní pojišťovnu se opisují do jejího formuláře.
+- Úřední parametry jsou v aplikaci pro roky 2023–2026. Pro další roky je nutné je zadat v Nastavení.
+
+Výpočet pokrývá jen jednoduchý případ (příjmy podle § 7 s paušálem, případně základ podle § 8, a základní sleva). Výstupy před podáním zkontrolujte.
+
+### Postup při podání
+
+1. V Nastavení vyplňte údaje pro finanční úřad. V kartě Daň z příjmů a pojistné zkontrolujte paušál a doplňte rodné číslo, datum narození, variabilní symbol ČSSZ, kód OSSZ a zdravotní pojišťovnu.
+2. Zkontrolujte, že jsou zapsané všechny úhrady faktur za daný rok. Příjmy se počítají podle data úhrady, neuhrazené faktury se nezapočítají.
+3. V sekci Daň z příjmů vyberte rok, doplňte zaplacené zálohy a případný základ podle § 8 a zvolte **Uložit a přepočítat**. U úhrad v cizí měně bez kurzu použijte **Doplnit kurzy ke dni úhrady**.
+4. Stáhněte XML přiznání a načtěte ho na portálu MOJE daně (EPO → Načíst ze souboru). Portál ho zkontroluje; doplňte případné další slevy a odpočty a přiznání odešlete.
+5. Stáhněte XML přehledu pro ČSSZ a nahrajte ho na ePortálu ČSSZ. Hodnoty pro zdravotní pojišťovnu opište do jejího online formuláře.
+
+## Ukládání dat a synchronizace
+
+### Struktura na Google Disku
+
+```
+_Fakturace/
+  data/
+    firma.json
+    nastaveni.json
+    kontakty/<klíč>.json
+    cenik/<id>.json
+    sablony/<id>.json
+    vydane/<rok>/<číslo>.json
+    prijate/<rok_měsíc>/<číslo>.json
+  Faktury vydané/
+    <rok>/<číslo>.pdf
+```
+
+Složka `data/import/` může navíc obsahovat hromadně převzaté doklady ze starší evidence.
+
+### Jak synchronizace probíhá
+
+- Každá změna se nejprve uloží v prohlížeči a pak se odešle na Disk.
+- Synchronizace se spouští po otevření, po návratu do aplikace a každé 2 minuty.
+- Bez připojení k Disku zůstávají změny ve frontě a aplikace na to upozorní.
+- Nejdříve se odešlou místní změny, potom se stáhnou novější soubory. Soubory, které na Disku už nejsou, se odstraní i ze zařízení.
+- Při současné úpravě stejného dokladu na dvou zařízeních platí naposledy odeslaná verze. Aplikace konflikty neslučuje.
+- Nahrazené soubory se přesouvají do koše Google Disku.
+
+### Záloha
+
+V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON a znovu je nahrát. Tokeny banky a Client ID v záloze nejsou.
+
+## Externí služby
+
+| Služba | Účel |
+|---|---|
+| Google Identity Services a Drive API | Přihlášení a ukládání dat |
+| ARES | Údaje o firmách podle IČO |
+| data.kurzy.cz, záložně cnb.cz přes api.allorigins.win | Kurzy ČNB |
+| Vlastní prostředník a Fio API | Stahování bankovních pohybů (volitelné) |
+
+## Bezpečnost a soukromí
+
+- Kód v repozitáři neobsahuje data evidence. Ta jsou jen v zařízení a na Google Disku uživatele.
+- **Do veřejného repozitáře nikdy nenahrávejte** zálohy JSON, soubory ze složky `_Fakturace`, bankovní výpisy, PDF faktur, exporty XML ani tokeny.
+- Aplikace žádá o plný přístup ke Google Disku. Používejte ji jen z adresy, které důvěřujete, a hlídejte, kdo může kód v repozitáři měnit.
+- Data i tokeny banky jsou v úložišti prohlížeče nešifrované. Zařízení chraňte heslem a aplikaci neotevírejte na cizím počítači.
+
+## Technické informace
+
+- Čistý JavaScript, HTML a CSS v jednom souboru.
+- Vložené knihovny: generátor QR kódů (Kazuhiko Arase), jsPDF a písmo pro PDF. Z internetu se načítá jen přihlašovací knihovna Google.
+- Logické části skriptu: knihovny, jádro (data, výpočty, DPH), jazyky, daně, ISDOC a banka, uživatelské rozhraní, generování PDF, start aplikace.
+- Rozhraní verze 2 přepisuje některé funkce staršího rozhraní, které v souboru zůstávají. Platí vždy pozdější definice.
+- Číselné řady používají značky `RRRR`, `RR`, `MM` a `NNN` (pořadí v roce). Výchozí je `RRRRMMNNN` pro vydané a `DFRRRRNNNN` pro přijaté doklady.
+- Nová verze se zjišťuje porovnáním konstanty `VERZE` na serveru a stránka se sama znovu načte. Při vydání změny je potřeba tuto konstantu zvýšit.
+- Aplikace nemá režim offline; k načtení stránky je potřeba připojení.
+
+### Známá omezení
+
+- Finanční správa a ČSSZ mohou každý rok změnit strukturu formulářů. Přehled pro ČSSZ odpovídá formuláři za rok 2025. Pokud portál XML za nový rok odmítne, je potřeba upravit jeho generování v aplikaci.
+- Úřední parametry pro daň a pojistné je pro každý nový rok potřeba doplnit, dokud nejsou v aplikaci.

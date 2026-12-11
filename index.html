@@ -3644,12 +3644,12 @@ V.dph = () => {
   for (let i = 0; i < 18; i++) { opts.push([d.getFullYear() + '_' + String(d.getMonth() + 1).padStart(2, '0'), MES[d.getMonth()] + ' ' + d.getFullYear()]); d.setMonth(d.getMonth() - 1); }
   let body;
   try {
-    if (!f.epo_profil) throw new Error('V evidenci chybí profil pro EPO (firma.json → epo_profil). Načti data z Google Disku.');
+    const chy = epoChybi(), epoW = chy.length ? `<div class="card warn">V XML budou chybět údaje pro finanční úřad: ${chy.join(', ')}. ${epoOdkaz()}</div>` : '';
     const r = dphRes = DPH.build(Store.docs(), dphMonth, f.epo_profil, fd(today())), Z = r.Z, [yy, mm] = dphMonth.split('_').map(Number);
     const due = `25.${String(mm % 12 + 1).padStart(2, '0')}.${mm === 12 ? yy + 1 : yy}`;
     const row = (t, a, b) => (a || b) ? `<tr><td>${t}</td><td class="r">${fmt(a, 0)}</td><td class="r">${b === null ? '' : fmt(b, 0)}</td></tr>` : '';
     const spd = Z.dano_da && n.fu.iban ? `SPD*1.0*ACC:${n.fu.iban.replace(/\s/g, '')}+${n.fu.bic}*AM:${Z.dano_da}.00*CC:CZK*MSG:${n.fu.zprava}*X-VS:${n.fu.vs}` : '';
-    body = `${r.warnings.map(w => `<div class="card warn">${esc(w)}</div>`).join('')}
+    body = epoW + `${r.warnings.map(w => `<div class="card warn">${esc(w)}</div>`).join('')}
     <div class="cards"><div class="card stat"><span>Daň na výstupu (ř. 62)</span><b>${kc(Z.dan_zocelk)}</b></div><div class="card stat"><span>Odpočet (ř. 63)</span><b>${kc(Z.odp_zocelk)}</b></div>
     <div class="card stat"><span>${Z.dano_no ? 'Nadměrný odpočet (ř. 65)' : 'Vlastní daň (ř. 64)'}</span><b>${kc(Z.dano_no || Z.dano_da)}</b><small>splatnost ${due}</small></div></div>
     <div class="row">${Object.keys(r.files).map(fn => `<button class="pri" onclick="A.dphXml('${fn}')">Stáhnout ${fn.split('-')[0] === 'DPHDP3' ? 'přiznání' : fn.split('-')[0] === 'DPHKH1' ? 'kontrolní hlášení' : 'souhrnné hlášení'} (XML)</button>`).join('')}</div>
@@ -3698,7 +3698,7 @@ V.nastaveni = () => {
 function tryNext(fmtStr, typ) { try { return nextNumber(fmtStr, today(), Store.docs().filter(d => d.typ === typ).map(d => d.cislo)); } catch (e) { return 'chybný formát'; } }
 A.ulozFirmu = async () => { const v = collect($('#s-firma')), f = Object.assign({}, Store.firma());
   for (const k of ['nazev', 'ulice', 'mesto', 'psc', 'ico', 'dic', 'email', 'telefon', 'konstantni_symbol', 'zapis']) f[k] = v[k];
-  f.ucty = Object.assign({}, f.ucty); for (const [m, p] of [['CZK', 'czk'], ['EUR', 'eur']]) { if (v[p + '_iban'] || v[p + '_cislo']) f.ucty[m] = Object.assign({}, f.ucty[m], {cislo: v[p + '_cislo'], iban: v[p + '_iban'].replace(/\s/g, ''), iban_tisk: ibanTisk(v[p + '_iban']), swift: v[p + '_swift']}); }
+  f.ucty = Object.assign({}, f.ucty); for (const [m, p] of [['CZK', 'czk'], ['EUR', 'eur'], ['USD', 'usd']]) { if (v[p + '_iban'] || v[p + '_cislo']) f.ucty[m] = Object.assign({}, f.ucty[m], {cislo: v[p + '_cislo'], iban: v[p + '_iban'].replace(/\s/g, ''), iban_tisk: ibanTisk(v[p + '_iban']), swift: v[p + '_swift']}); }
   await save('firma.json', f); toast('Uloženo.'); render(); };
 A.ulozNast = async () => { const v = collect($('#s-nast')); try { nextNumber(v.r_vydane, today(), []); nextNumber(v.r_prijate, today(), []); } catch (e) { return toast(e.message, true); }
   await save('nastaveni.json', {rady: {vydane: v.r_vydane, prijate: v.r_prijate}, faktura: {splatnost_dni: parseInt(v.f_splatnost, 10) || 14, text_cs: v.f_text_cs, text_en: v.f_text_en, barva: v.f_barva},
@@ -3709,7 +3709,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.9.2';
+const VERZE = '2.10.0';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -4202,7 +4202,7 @@ A.bankZapis = async () => { const sel = bank.filter(b => b.stav === 'navrh' && b
 V.dan = () => {
   dpRok = dpRok || (new Date().getMonth() < 6 ? new Date().getFullYear() - 1 : new Date().getFullYear()); const n = Store.nast(), dp = n.dan_prijmy, v = Dane.vypocet(dpRok), e = v.e, s = v.soc, z = v.zdr, ys = [];
   for (let y = new Date().getFullYear(); y >= 2023; y--) ys.push(y);
-  const o = n.osoba, chybi = [!o.rodne_cislo && 'rodné číslo', !o.datum_narozeni && 'datum narození', !o.cssz_vs && 'variabilní symbol ČSSZ', !o.cssz_ossz && 'kód OSSZ'].filter(Boolean);
+  const o = n.osoba, chybi = [!o.rodne_cislo && 'rodné číslo', !o.datum_narozeni && 'datum narození', !o.cssz_vs && 'variabilní symbol ČSSZ', !o.cssz_ossz && 'kód OSSZ'].filter(Boolean).concat(epoChybi(['jmeno', 'prijmeni', 'naz_obce', 'psc'])), chybiDp = epoChybi();
   const val = m => (m || {})[dpRok] ?? '', tr = (t, x, b) => `<tr><td>${t}</td><td class="r">${b ? '<b>' : ''}${typeof x === 'number' ? kc(x) : x}${b ? '</b>' : ''}</td></tr>`;
   return `<div class="hd"><h1>Daň z příjmů a pojistné</h1><select style="width:auto" onchange="dpRok=+this.value;render()">${ys.map(y => `<option${y === dpRok ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
   ${v.p.odhad ? `<div class="card warn">Pro rok ${dpRok} zatím nejsou v aplikaci úřední parametry (průměrná mzda, minimální základy) – počítám s hodnotami posledního známého roku. Uprav je v Nastavení → Daň z příjmů.</div>` : ''}
@@ -4217,10 +4217,11 @@ V.dan = () => {
     <div class="row"><button class="pri" onclick="A.ulozDan()">Uložit a přepočítat</button></div></div>
   <div class="two"><div class="card"><h3>Přiznání k dani z příjmů (DPFDP7)</h3><table><tbody>${tr('Příjmy ze samostatné činnosti (ř. 101)', v.prijmy)}${tr('Výdaje (ř. 102)', v.vydaje)}${tr('Dílčí základ daně § 7 (ř. 37)', v.zd7)}${v.zd8 ? tr('Dílčí základ daně § 8 (ř. 38)', v.zd8) : ''}${tr('Základ daně zaokrouhlený (ř. 56)', v.zaokr)}${tr('Daň (ř. 57)', v.dan)}${tr('Sleva na poplatníka (ř. 64)', v.sleva)}${tr('Daň po slevách (ř. 74)', v.poSleve, 1)}${tr('Zaplacené zálohy (ř. 85)', v.zalDan)}${tr(v.doplatekDan >= 0 ? 'Zbývá doplatit (ř. 91)' : 'Přeplatek (ř. 91)', Math.abs(v.doplatekDan), 1)}</tbody></table>
       <div class="row"><button class="pri" onclick="A.danXml()">Stáhnout přiznání (XML pro EPO)</button></div>
+      ${chybiDp.length ? `<div class="card warn">V přiznání budou chybět údaje pro finanční úřad: ${chybiDp.join(', ')}. ${epoOdkaz()}</div>` : ''}
       <p class="muted">XML obsahuje příjmy z podnikání s výdajovým paušálem a základní slevu, stejně jako export z iDokladu. Načteš ho na portálu MOJE daně (EPO → Načíst ze souboru) a tam doplníš případné další příjmy, slevy na děti nebo odpočty; portál vše přepočítá a zkontroluje.</p></div>
     <div><div class="card"><h3>Přehled OSVČ pro ČSSZ</h3><table><tbody>${tr('Daňový základ (ř. 1)', v.zd7)}${tr(`Vyměřovací základ ${v.p.soc_pct} %`, s.vvz)}${tr('Minimální vyměřovací základ', s.min)}${tr('Pojistné 29,2 %', s.poj, 1)}${tr('Zaplacené zálohy', s.zal)}${tr(s.ned >= 0 ? 'Doplatek' : 'Přeplatek', Math.abs(s.ned), 1)}${tr('Nová měsíční záloha', s.novaZal, 1)}</tbody></table>
       <div class="row"><button class="pri" onclick="A.osvcXml()" ${chybi.length ? 'disabled' : ''}>Stáhnout přehled (XML pro ePortál ČSSZ)</button></div>
-      ${chybi.length ? `<p class="muted">Pro XML doplň v Nastavení → Daň z příjmů: ${chybi.join(', ')}.</p>` : `<p class="muted">Soubor nahraješ na ePortálu ČSSZ ve formuláři Přehled OSVČ (Načíst data). Struktura odpovídá formuláři za rok 2025; ČSSZ vydává nový formulář každý leden.</p>`}</div>
+      ${chybi.length ? `<p class="muted">Pro XML doplň v Nastavení (Daň z příjmů a pojistné, Údaje pro finanční úřad): ${chybi.join(', ')}.</p>` : `<p class="muted">Soubor nahraješ na ePortálu ČSSZ ve formuláři Přehled OSVČ (Načíst data). Struktura odpovídá formuláři za rok 2025; ČSSZ vydává nový formulář každý leden.</p>`}</div>
     <div class="card"><h3>Přehled OSVČ pro zdravotní pojišťovnu${o.zp_nazev ? ' (' + esc(o.zp_nazev) + ')' : ''}</h3><table><tbody>${tr('Příjmy', v.prijmy)}${tr('Výdaje', v.vydaje)}${tr('Vyměřovací základ 50 %', z.vz)}${tr('Minimální vyměřovací základ', z.min)}${tr('Pojistné 13,5 %', z.poj, 1)}${tr('Zaplacené zálohy', z.zal)}${tr(z.ned >= 0 ? 'Doplatek' : 'Přeplatek', Math.abs(z.ned), 1)}${tr('Nová měsíční záloha', z.novaZal, 1)}</tbody></table>
       <p class="muted">Zdravotní pojišťovny nemají jednotný soubor pro nahrání; tyto hodnoty opíšeš do online formuláře své pojišťovny.</p></div></div></div>
   ${e.neuhr.length ? `<p class="muted">Neuhrazené faktury (do příjmů se počítají až po úhradě): ${e.neuhr.map(d => esc(d.cislo)).join(', ')}</p>` : ''}
@@ -4241,11 +4242,11 @@ A.doplnKurzy = async rok => { let n = 0, chyb = 0; toast('Načítám kurzy ČNB�
 
 /* ---------- nastavení ---------- */
 V.nastaveni = () => {
-  const f = Store.firma(), n = Store.nast(), u = f.ucty || {}, c = u.CZK || {}, e = u.EUR || {}, o = n.osoba, rok = new Date().getFullYear(), p = Dane.param(rok);
+  const f = Store.firma(), n = Store.nast(), u = f.ucty || {}, c = u.CZK || {}, e = u.EUR || {}, us = u.USD || {}, o = n.osoba, rok = new Date().getFullYear(), p = Dane.param(rok);
   return `<h1>Nastavení</h1>
   <div class="card" id="s-firma"><h3>Firma</h3><div class="grid">${fld('Název / jméno', 'nazev', f.nazev)}${fld('Ulice a číslo', 'ulice', f.ulice)}${fld('Město', 'mesto', f.mesto)}${fld('PSČ', 'psc', f.psc)}${fld('IČO', 'ico', f.ico)}${fld('DIČ', 'dic', f.dic)}${fld('E-mail', 'email', f.email)}${fld('Telefon', 'telefon', f.telefon)}${fld('Konstantní symbol', 'konstantni_symbol', f.konstantni_symbol)}</div>
   <label class="f wide"><span>Údaj o zápisu do evidence (§ 435 občanského zákoníku, tiskne se pod dodavatelem; v angličtině a němčině se výchozí text přeloží)</span><input data-k="zapis" value="${esc(f.zapis === undefined || f.zapis === null ? L10N.cs.zapis : f.zapis)}"></label>
-  <h3>Bankovní účty</h3><div class="grid">${fld('Účet CZK', 'czk_cislo', c.cislo)}${fld('IBAN CZK', 'czk_iban', c.iban)}${fld('SWIFT CZK', 'czk_swift', c.swift)}${fld('Účet EUR', 'eur_cislo', e.cislo)}${fld('IBAN EUR', 'eur_iban', e.iban)}${fld('SWIFT EUR', 'eur_swift', e.swift)}</div>
+  <h3>Bankovní účty</h3><div class="grid">${fld('Účet CZK', 'czk_cislo', c.cislo)}${fld('IBAN CZK', 'czk_iban', c.iban)}${fld('SWIFT CZK', 'czk_swift', c.swift)}${fld('Účet EUR', 'eur_cislo', e.cislo)}${fld('IBAN EUR', 'eur_iban', e.iban)}${fld('SWIFT EUR', 'eur_swift', e.swift)}${fld('Účet USD', 'usd_cislo', us.cislo)}${fld('IBAN USD', 'usd_iban', us.iban)}${fld('SWIFT USD', 'usd_swift', us.swift)}</div>
   <div class="row"><button class="pri" onclick="A.ulozFirmu()">Uložit firmu a účty</button></div></div>
   <div class="card" id="s-nast"><h3>Číselné řady</h3><p class="muted">RRRR = rok, RR = rok dvoumístně, MM = měsíc, NNN = pořadí v roce (počet N = počet číslic). Další číslo: vydané <b>${esc(tryNext(n.rady.vydane, 'vydana'))}</b>, přijaté <b>${esc(tryNext(n.rady.prijate, 'prijata'))}</b>.</p>
   <div class="grid">${fld('Vydané faktury', 'r_vydane', n.rady.vydane)}${fld('Přijaté doklady', 'r_prijate', n.rady.prijate)}</div>
@@ -4261,6 +4262,7 @@ V.nastaveni = () => {
   <h3>Parametry roku ${rok}</h3><p class="muted">Hodnoty vyhlašované každý rok. ${p.odhad ? '<b>Pro tento rok nejsou v aplikaci úřední hodnoty – doplň je.</b>' : 'Uprav jen při změně zákona.'}</p>
   <div class="grid">${fld('Hranice pro sazbu 23 %', 'hran23', p.hran23, 'number')}${fld('Sleva na poplatníka', 'sleva', p.sleva, 'number')}${fld('Min. měsíční základ – sociální', 'soc_min', p.soc_min, 'number')}${fld('Max. roční základ – sociální', 'soc_max', p.soc_max, 'number')}${fld('Min. měsíční základ – zdravotní', 'zdr_min', p.zdr_min, 'number')}${fld('Vyměřovací základ soc. (% ze základu daně)', 'soc_pct', p.soc_pct, 'number')}</div>
   <div class="row"><button class="pri" onclick="A.ulozDanNast(${rok})">Uložit daňové údaje</button></div></div>
+  ${epoKarta()}
   <div class="card" id="s-banka"><h3>Banka (Fio)</h3><p class="muted">Výpis jde vždy nahrát ručně v sekci Banka. Pro stahování jedním tlačítkem je potřeba malý prostředník, protože Fio nedovoluje webovým stránkám volat své API přímo. Prostředník si zdarma založíš ve vlastním účtu Cloudflare (Workers) vložením kódu níže; token tak prochází jen tvým vlastním účtem. Pro každý účet (CZK, EUR) si ve Fio vytvoř vlastní token s oprávněním <b>pouze ke čtení</b>. Tokeny se ukládají jen v tomto zařízení, ne na Disk.</p>
   <div class="grid">${fld('Adresa prostředníka (https://…workers.dev)', 'proxy', n.banka.proxy)}</div>
   <h3>Tokeny účtů</h3><div id="tok">${fioTokeny().concat(fioTokeny().length ? [] : [{nazev: '', token: ''}]).map((t, i) => `<div class="row tk"><input placeholder="Název účtu (např. EUR)" value="${esc(t.nazev)}" style="width:190px"><input type="password" autocomplete="off" placeholder="Fio API token (jen čtení)" value="${esc(t.token)}" style="width:330px;max-width:100%"><button class="x" title="Odebrat" onclick="this.parentNode.remove()">×</button></div>`).join('')}</div>
@@ -4284,6 +4286,40 @@ A.ulozDanNast = async rok => { const v = collect($('#s-dan')), def = Dane.PARAM[
   await save('nastaveni.json', n); toast('Uloženo.'); render(); };
 A.ulozBanku = async () => { const v = collect($('#s-banka')); if (v.proxy && !/^https:\/\//.test(v.proxy)) return toast('Adresa prostředníka musí začínat https://', true);
   cfg.fioTokens = [...document.querySelectorAll('#tok .tk')].map(r => { const i = r.querySelectorAll('input'); return {nazev: i[0].value.trim(), token: i[1].value.trim()}; }).filter(t => t.token); delete cfg.fioToken; LS.set('fak_cfg', cfg); await saveNast({banka: {proxy: v.proxy}}); toast('Uloženo.'); render(); };
+
+/* ---------- údaje pro finanční úřad (firma.json → epo_profil): hlavička VetaP v XML pro DPH, přiznání k dani z příjmů a přehled ČSSZ ---------- */
+const UFO = [['451', 'pro hlavní město Prahu'], ['452', 'pro Středočeský kraj'], ['453', 'pro Jihočeský kraj'], ['454', 'pro Plzeňský kraj'], ['455', 'pro Karlovarský kraj'], ['456', 'pro Ústecký kraj'], ['457', 'pro Liberecký kraj'],
+  ['458', 'pro Královéhradecký kraj'], ['459', 'pro Pardubický kraj'], ['460', 'pro Kraj Vysočina'], ['461', 'pro Jihomoravský kraj'], ['462', 'pro Olomoucký kraj'], ['463', 'pro Moravskoslezský kraj'], ['464', 'pro Zlínský kraj']];
+const EPO_POLE = [['c_ufo', 'finanční úřad'], ['c_pracufo', 'územní pracoviště'], ['dic', 'DIČ'], ['jmeno', 'jméno'], ['prijmeni', 'příjmení'], ['naz_obce', 'obec'], ['psc', 'PSČ']];
+const EPO_UKLADANE = ['c_ufo', 'c_pracufo', 'dic', 'jmeno', 'prijmeni', 'ulice', 'c_pop', 'c_orient', 'naz_obce', 'psc', 'c_telef', 'email'];
+const epoChybi = keys => { const vp = (Store.firma().epo_profil || {}).VetaP || {}; return EPO_POLE.filter(([k]) => (!keys || keys.includes(k)) && !String(vp[k] ?? '').trim()).map(x => x[1]); };
+const epoOdkaz = () => `<a href="#" onclick="go('nastaveni');$('#s-epo').scrollIntoView();return false">Doplnit v Nastavení</a>`;
+/* bez uloženého profilu se pole předvyplní z údajů o firmě (jméno = vše před posledním slovem názvu, ulice „Název 12/3“ = ulice, č. p., č. o.) */
+function epoNavrh() {
+  const f = Store.firma(), jm = String(f.nazev || '').trim().split(/\s+/).filter(Boolean), ad = String(f.ulice || '').trim().match(/^(.*?)\s*(\d+)(?:\/(\w+))?$/);
+  return {jmeno: jm.length > 1 ? jm.slice(0, -1).join(' ') : '', prijmeni: jm.length ? jm[jm.length - 1] : '', ulice: ad ? ad[1] : (f.ulice || ''), c_pop: ad ? ad[2] : '', c_orient: ad && ad[3] ? ad[3] : '',
+    naz_obce: f.mesto || '', psc: digits(f.psc), dic: digits(f.dic), c_telef: f.telefon || '', email: f.email || ''};
+}
+function epoKarta() {
+  const ep = Store.firma().epo_profil || {}, ulozeno = !!ep.VetaP, vp = ulozeno ? ep.VetaP : epoNavrh(), kod = String(vp.c_ufo || '');
+  const ufo = UFO.map(([k, t]) => [k, 'Finanční úřad ' + t]).concat(kod && !UFO.some(u => u[0] === kod) ? [[kod, 'kód ' + kod]] : []);
+  return `<div class="card" id="s-epo"><h3>Údaje pro finanční úřad (EPO)</h3><p class="muted">Tisknou se do hlavičky XML pro přiznání k DPH, kontrolní a souhrnné hlášení, přiznání k dani z příjmů a přehled pro ČSSZ.
+    Kód územního pracoviště (4 číslice) najdeš na webu Finanční správy u svého pracoviště nebo v EPO při ručním vyplnění formuláře.${ulozeno ? '' : ' <b>Předvyplněno z údajů o firmě – zkontroluj a ulož.</b>'}</p>
+  <div class="grid">${sel('Finanční úřad', 'c_ufo', kod, [['', '— vyber —']].concat(ufo))}${fld('Územní pracoviště (kód)', 'c_pracufo', vp.c_pracufo, 'text', 'inputmode="numeric"')}${fld('DIČ (číslice bez CZ)', 'dic', vp.dic, 'text', 'inputmode="numeric"')}
+    ${fld('Jméno', 'jmeno', vp.jmeno)}${fld('Příjmení', 'prijmeni', vp.prijmeni)}${fld('Ulice (bez čísla)', 'ulice', vp.ulice)}${fld('Číslo popisné', 'c_pop', vp.c_pop)}${fld('Číslo orientační', 'c_orient', vp.c_orient)}
+    ${fld('Obec', 'naz_obce', vp.naz_obce)}${fld('PSČ', 'psc', vp.psc, 'text', 'inputmode="numeric"')}${fld('Telefon', 'c_telef', vp.c_telef, 'tel')}${fld('E-mail', 'email', vp.email, 'email')}${fld('Kód činnosti CZ-NACE', 'c_okec', ep.c_okec || '620000', 'text', 'inputmode="numeric"')}</div>
+  <div class="row"><button class="pri" onclick="A.ulozEpo()">Uložit údaje pro finanční úřad</button></div></div>`;
+}
+/* ukládají se jen pole z formuláře; ostatní položky existujícího profilu (např. převzaté z dřívější evidence) zůstávají beze změny */
+A.ulozEpo = async () => { const v = collect($('#s-epo')), f = Object.assign({}, Store.firma()), ep = Object.assign({}, f.epo_profil || {}), vp = Object.assign({typ_ds: 'F'}, ep.VetaP || {});
+  v.c_pracufo = digits(v.c_pracufo); v.dic = digits(v.dic); v.psc = digits(v.psc); v.c_telef = v.c_telef.replace(/\s/g, ''); const okec = digits(v.c_okec);
+  if (v.c_pracufo && v.c_pracufo.length !== 4) return toast('Kód územního pracoviště má 4 číslice.', true);
+  if (v.dic && (v.dic.length < 8 || v.dic.length > 10)) return toast('DIČ zadej jako 8 až 10 číslic bez předpony CZ.', true);
+  if (v.psc && v.psc.length !== 5) return toast('PSČ má 5 číslic.', true);
+  if (okec && (okec.length < 2 || okec.length > 6)) return toast('Kód CZ-NACE zadej jako 2 až 6 číslic (např. 620100).', true);
+  for (const k of EPO_UKLADANE) { if (v[k]) vp[k] = v[k]; else delete vp[k]; }
+  ep.VetaP = vp; ep.c_okec = okec ? okec.padEnd(6, '0') : '620000'; f.epo_profil = ep;
+  await save('firma.json', f); toast('Údaje pro finanční úřad uloženy.'); render(); };
 A.connect = async fromForm => { try { if (fromForm) { const v = collect($('#s-disk')); cfg = Object.assign({}, cfg, {clientId: v.clientId, folderId: v.folderId}); LS.set('fak_cfg', cfg); }
   if (!tokenOk()) await gLogin(); await sync(); toast('Synchronizováno s Google Diskem.'); render(); } catch (e) { toast(e.message, true); status(); } };
 

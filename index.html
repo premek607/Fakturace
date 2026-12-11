@@ -2922,7 +2922,8 @@ const DPH = (() => {
         else if (code === '03-04' || code === '05-06') { if (!doc.vatid || !doc.cc) warnings.push(`${doc.number}: dodavatel bez VAT ID – oddíl A.2 nelze správně vyplnit`); a2.push(Object.assign({c_evid_dd: ext, vatid_dod: doc.vatid, k_stat: doc.cc, dppd}, row)); }
         else if (code === '40-41') { if (big && doc.vatid) b2.push(Object.assign({c_evid_dd: ext, dic_dod: doc.vatid, dppd}, row)); else accum(b3); }
         else if (['10-11', '12-13', '25'].includes(code)) warnings.push(`${doc.number}: členění ${code} – oddíl KH (A.1/B.1) není automatický, doplň ručně`);
-        else if (code === '20' || code === '21') { const key = [doc.cc, doc.vatid, code === '20' ? '0' : '3'].join('|'); sh[key] = sh[key] || [0, 0]; for (const k in br) sh[key][0] += br[k][0]; sh[key][1] += 1; }
+        else if (code === '20' || code === '21') { if (!doc.vatid || !EU.includes(doc.cc) || doc.cc === 'CZ') warnings.push(`${doc.number}: odběratel nemá DIČ (VAT ID) z jiného státu EU – souhrnné hlášení nebude správně, oprav DIČ v kontaktu i na faktuře`);
+          const key = [doc.cc, doc.vatid, code === '20' ? '0' : '3'].join('|'); sh[key] = sh[key] || [0, 0]; for (const k in br) sh[key][0] += br[k][0]; sh[key][1] += 1; }
       }
       listing.push({side: doc.side, number: doc.number, external: doc.external, partner: doc.partner, duzp: dppd, total: doc.total / SC,
         codes: Object.fromEntries(Object.entries(per).map(([c, br]) => [c, Object.values(br).reduce((a, v) => [a[0] + v[0] / SC, a[1] + v[1] / SC], [0, 0])]))});
@@ -2956,7 +2957,8 @@ const DPH = (() => {
     if (shKeys.length) files[`DPHSHV-${tag}.xml`] = xml('DPHSHV', {k_uladis: 'DPH', d_poddp: dPoddp, rok: y, dokument: 'SHV', mesic: m, shvies_forma: 'R'},
       shKeys.map(k => { const [cc, vat, kp] = k.split('|'); return el('VetaR', {c_vat: vat, k_pln_eu: kp, k_stat: cc, pln_hodnota: r0(sh[k][0]), pln_pocet: sh[k][1]}); }));
     if (!listing.some(d => d.side === 'out')) warnings.push('V měsíci není žádný vydaný doklad – je to správně?');
-    return {month, tag, files, Z: Object.assign({}, Z, v6), documents: listing, warnings, sh: shKeys.length > 0};
+    const shRows = shKeys.map(k => { const [stat, vat, kod] = k.split('|'); return {stat, vat, kod, pocet: sh[k][1], hodnota: r0(sh[k][0])}; });
+    return {month, tag, files, Z: Object.assign({}, Z, v6), documents: listing, warnings, sh: shKeys.length > 0, shRows};
   }
   return {build};
 })();
@@ -3658,6 +3660,8 @@ V.dph = () => {
     ${row('1 – tuzemská plnění 21 %', Z.obrat23, Z.dan23)}${row('2 – tuzemská plnění 12 %', Z.obrat5, Z.dan5)}${row('3 – pořízení zboží z EU', Z.p_zb23, Z.dan_pzb23)}${row('5 – přijetí služby z EU', Z.p_sl23_e, Z.dan_psl23_e)}${row('10 – přenesení daňové povinnosti', Z.rez_pren23, Z.dan_rpren23)}${row('12 – ostatní plnění s povinností přiznat daň', Z.p_sl23_z, Z.dan_psl23_z)}
     ${row('20 – dodání zboží do EU', Z.dod_zb, null)}${row('21 – služby do EU', Z.pln_sluzby, null)}${row('22 – vývoz', Z.pln_vyvoz, null)}${row('26 – ostatní plnění s nárokem na odpočet', Z.pln_ost, null)}
     ${row('40 – odpočet z tuzemských plnění 21 %', Z.pln23, Z.odp_tuz23_nar)}${row('41 – odpočet z tuzemských plnění 12 %', Z.pln5, Z.odp_tuz5_nar)}${row('43 – odpočet ze samovyměření 21 %', Z.nar_zdp23, Z.od_zdp23)}${row('47 – z toho majetek', Z.nar_maj, Z.od_maj)}</tbody></table></div>
+    ${r.sh ? `<h2>Souhrnné hlášení</h2><p class="muted">Podává se do ${due} spolu s přiznáním. Hodnoty jsou v celých korunách a patří do měsíce, ve kterém bylo plnění uskutečněno (DUZP).</p>
+    <div class="tw"><table><thead><tr><th>Stát</th><th>DIČ odběratele</th><th>Kód plnění</th><th class="r">Počet plnění</th><th class="r">Hodnota Kč</th></tr></thead><tbody>${r.shRows.map(x => `<tr><td>${esc(x.stat)}</td><td>${esc(x.stat + x.vat)}</td><td>${{0: '0 – dodání zboží', 3: '3 – poskytnutí služby'}[x.kod] || esc(x.kod)}</td><td class="r">${x.pocet}</td><td class="r">${fmt(x.hodnota, 0)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     <h2>Doklady v podání</h2><div class="tw"><table><thead><tr><th>Doklad</th><th>Partner</th><th>DUZP</th><th class="r">Celkem Kč</th><th>Členění</th></tr></thead><tbody>${r.documents.map(x => `<tr><td>${esc(x.number)}${x.external ? ' <small>(' + esc(x.external) + ')</small>' : ''}</td><td>${esc(x.partner)}</td><td>${x.duzp}</td><td class="r">${fmt(x.total)}</td><td>${esc(Object.keys(x.codes).join(', ') || 'bez vlivu')}</td></tr>`).join('')}</tbody></table></div>
     ${Z.dano_da ? `<h2>Platba</h2><div class="card pay">${n.fu.ucet ? `<div class="kv"><span>Příjemce</span><b>${esc(n.fu.nazev)}</b><span>Účet</span><b>${esc(n.fu.ucet)}</b><span>Variabilní symbol</span><b>${esc(n.fu.vs)}</b><span>Částka</span><b>${kc(Z.dano_da)}</b><span>Splatnost</span><b>${due}</b></div>${spd ? `<div class="qr">${qrSvg(spd, 4)}<small>QR Platba</small></div>` : ''}` : 'Údaje pro platbu finančnímu úřadu doplň v Nastavení.'}</div>` : ''}`;
   } catch (e) { body = `<div class="card err">${esc(e.message)}</div>`; }
@@ -3709,7 +3713,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.10.0';
+const VERZE = '2.11.0';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -4126,14 +4130,14 @@ V.prehled = () => {
   const vyd = docs.filter(d => d.typ === 'vydana'), rok = vyd.filter(d => (d.duzp || '').startsWith(y)), otev = vyd.filter(d => ['neuhrazeno', 'po', 'castecne'].includes(stavKod(d))), po = otev.filter(d => stavKod(d) === 'po');
   const czkZb = d => r2(Banka.zbyva(d) * (d.mena && d.mena !== 'CZK' ? +d.kurz || 1 : 1));
   const pm = new Date(); pm.setDate(0); const mo = pm.getFullYear() + '_' + String(pm.getMonth() + 1).padStart(2, '0');
-  let dph = '', dphS = ''; try { const r = DPH.build(Store.docs(), mo, f.epo_profil, fd(today())); dph = r.Z.dano_da ? kc(r.Z.dano_da) : r.Z.dano_no ? '−' + kc(r.Z.dano_no) : '0 Kč'; dphS = r.Z.dano_no ? 'nadměrný odpočet' : 'k úhradě do 25.'; } catch (e) { dph = '–'; dphS = 'nelze spočítat'; }
+  let dph = '', dphS = '', shTreba = false; try { const r = DPH.build(Store.docs(), mo, f.epo_profil, fd(today())); shTreba = r.sh; dph = r.Z.dano_da ? kc(r.Z.dano_da) : r.Z.dano_no ? '−' + kc(r.Z.dano_no) : '0 Kč'; dphS = r.Z.dano_no ? 'nadměrný odpočet' : 'k úhradě do 25.'; } catch (e) { dph = '–'; dphS = 'nelze spočítat'; }
   let dv = null; try { dv = Dane.vypocet(+y); } catch (e) {}
   const top = {}; for (const d of rok) { const n = (d.partner || {}).nazev || '?'; top[n] = (top[n] || 0) + (+d.soucty.zaklad_czk || 0); }
   const topL = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5), topM = Math.max(1, ...topL.map(t => t[1]));
   const ukoly = [], ym = today().slice(0, 7);
   for (const d of po) ukoly.push(`<li><span><a href="#" onclick="go('vydana','${esc(d.cislo)}');return false">${esc(d.cislo)}</a> ${esc((d.partner || {}).nazev)} – po splatnosti od ${fd(d.splatnost)}</span><b class="nw">${kc(Banka.zbyva(d), d.mena)}</b></li>`);
   for (const s of Store.sablony()) { const k = Store.kontakt(s.odberatel) || {}; if (!vyd.some(d => (d.partner || {}).nazev === k.nazev && (d.datum_vystaveni || '').startsWith(ym))) ukoly.push(`<li><span>Šablona „${esc(s.nazev)}“ – tento měsíc ještě nevystaveno</span><button class="sm" onclick="A.zeSablony('${esc(s.id)}')">Vystavit</button></li>`); }
-  const dnes = new Date(); if (dnes.getDate() <= 25) ukoly.push(`<li><span>DPH za ${MES[pm.getMonth()]} – podání a úhrada do 25. ${dnes.getMonth() + 1}.</span><a href="#dph">otevřít</a></li>`);
+  const dnes = new Date(); if (dnes.getDate() <= 25) ukoly.push(`<li><span>DPH ${shTreba ? 'a souhrnné hlášení ' : ''}za ${MES[pm.getMonth()]} – podání a úhrada do 25. ${dnes.getMonth() + 1}.</span><a href="#dph">otevřít</a></li>`);
   if (dirty.length) ukoly.push(`<li><span>${dirty.length} změn čeká na odeslání na Google Disk</span><a href="#" onclick="A.connect();return false">synchronizovat</a></li>`);
   return `<div class="hd"><h1>Přehled</h1><button onclick="A.novaPrijata()">+ Přijatý doklad</button><button class="pri only-m" onclick="A.novaVydana()">+ Nová faktura</button></div>
   <div class="cards"><div class="card stat"><span>Fakturováno ${y} (bez DPH)</span><b>${kc(rok.reduce((s, d) => s + (+d.soucty.zaklad_czk || 0), 0))}</b><small>${fakt(rok.length)}</small></div>
@@ -4170,7 +4174,8 @@ V.banka = () => {
     body = `<div class="cards"><div class="card stat"><span>Pohybů ve výpisu</span><b>${bank.length}</b></div><div class="card stat ok"><span>Spárováno k zapsání</span><b>${nav.length}</b></div><div class="card stat"><span>Příchozí bez dokladu</span><b>${nen.length}</b></div><div class="card stat"><span>Odchozí bez dokladu</span><b>${odch.length}</b></div><div class="card stat"><span>Už zapsáno dříve</span><b>${hot}</b></div></div>
     ${nav.length + nen.length ? `<div class="card flat"><div class="tw"><table>${hlavicka}<tbody>${bank.map((b, i) => b.stav === 'navrh' || (b.stav === 'nenalezeno' && b.tx.castka > 0) ? radek(b, i) : '').join('')}</tbody></table></div></div>
     <div class="row"><button class="pri" onclick="A.bankZapis()">Zapsat zaškrtnuté úhrady</button><button onclick="bank=null;render()">Zahodit výpis</button></div>` : '<div class="card muted">Ve výpisu není žádná nová platba k dokladům v evidenci.</div><div class="row"><button onclick="bank=null;render()">Zahodit výpis</button></div>'}
-    ${odch.length ? `<details class="card"><summary>Odchozí platby bez dokladu (${odch.length})</summary><p class="muted">Platby, ke kterým se nenašel neuhrazený přijatý doklad. Když k některé doklad patří, vyber ho.</p><div class="tw"><table>${hlavicka}<tbody>${bank.map((b, i) => b.stav === 'nenalezeno' && b.tx.castka < 0 ? radek(b, i) : '').join('')}</tbody></table></div></details>` : ''}`;
+    ${odch.length ? `<h2>Odchozí platby bez dokladu (${odch.length})</h2><p class="muted">Platby, ke kterým se nenašel neuhrazený přijatý doklad. Když k některé doklad patří, vyber ho – platba se přesune nahoru mezi úhrady k zapsání.</p>
+    <div class="card flat"><div class="tw"><table>${hlavicka}<tbody>${bank.map((b, i) => b.stav === 'nenalezeno' && b.tx.castka < 0 ? radek(b, i) : '').join('')}</tbody></table></div></div>` : ''}`;
   }
   return `<div class="hd"><h1>Banka</h1></div>
   <div class="card"><h3>Načíst pohyby z Fio banky</h3><div class="row"><label class="btn pri">Nahrát výpis (CSV nebo JSON)<input type="file" accept=".csv,.json,.txt" hidden onchange="A.bankSoubor(this.files[0])"></label>

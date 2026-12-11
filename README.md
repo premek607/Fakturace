@@ -1,6 +1,6 @@
 # Fakturace
 
-Popis fungování souboru `index.html` (verze aplikace 2.10.0).
+Popis fungování souboru `index.html` (verze aplikace 2.11.0).
 
 ## Co to je
 
@@ -93,6 +93,8 @@ Výpis z Fio banky lze nahrát jako CSV nebo JSON. Platby se párují s neuhraze
 
 Předem zaškrtnuté jsou jen jisté shody. Úhrady se zapíšou až po potvrzení a již zpracované pohyby se nezapočítají znovu.
 
+Odchozí platby, ke kterým se nenašel neuhrazený přijatý doklad, jsou vidět v samostatné tabulce pod platbami k zápisu. Když k některé doklad patří, lze ho vybrat ručně a platba se přesune mezi úhrady k zápisu.
+
 ### Automatické stahování (volitelné)
 
 Fio nedovoluje volat své API přímo z webové stránky, proto je potřeba prostředník ve vlastním účtu Cloudflare Workers. Jeho kód je připraven v **Nastavení → Banka**. Pro každý účet se používá token s oprávněním pouze ke čtení.
@@ -107,11 +109,22 @@ Pro zvolený měsíc aplikace spočítá a vytvoří soubory XML pro portál MOJ
 
 Zobrazí řádky přiznání, seznam zahrnutých dokladů, upozornění a QR kód pro platbu daně.
 
+### Souhrnné hlášení
+
+Souhrnné hlášení vznikne automaticky za měsíc, ve kterém je faktura v režimu Služba do EU (datum uskutečnění plnění v daném měsíci).
+
+- Plnění se sečtou podle odběratele. Sekce DPH je ukáže v tabulce: stát, DIČ odběratele, kód plnění, počet plnění a hodnota v celých korunách.
+- Podává se za měsíc, do 25. dne následujícího měsíce, spolu s přiznáním.
+- Odběratel musí mít v kontaktu i na faktuře DIČ (VAT ID) z jiného státu EU, jinak aplikace upozorní.
+- Mezi úkoly v Přehledu se v takovém měsíci objeví „DPH a souhrnné hlášení“.
+- Struktura XML odpovídá exportu, který portál MOJE daně dříve přijímal z iDokladu.
+
 Omezení:
 
 - Podporováno je měsíční řádné podání.
 - Oddíly kontrolního hlášení pro tuzemské přenesení daňové povinnosti a služby ze třetích zemí (členění 10-11, 12-13, 25) se doplňují ručně.
 - Zařazení opravných daňových dokladů je potřeba zkontrolovat.
+- Aplikace vytváří jen řádné souhrnné hlášení. Následné (opravné) souhrnné hlášení je potřeba vyplnit přímo v EPO.
 
 ## Údaje pro finanční úřad
 

@@ -24,7 +24,7 @@ Nastavení Client ID a tokenů banky se ukládá jen v zařízení, proto je pot
 | Sekce | K čemu slouží |
 |---|---|
 | Přehled | Fakturováno za rok, neuhrazené a prošlé faktury, DPH za minulý měsíc, odhad daně a pojistného, graf za 12 měsíců, úkoly a největší odběratelé |
-| Vydané faktury | Seznam s hledáním a filtry, export do CSV, vystavování a správa faktur |
+| Vydané faktury | Seznam s hledáním a filtry, export do CSV, vystavování a správa faktur, návrhy faktur k vystavení |
 | Přijaté doklady | Evidence nákladových dokladů, import ISDOC, export do CSV |
 | Banka | Načtení pohybů z Fio banky a párování plateb |
 | Kontakty | Adresář s předvolbami pro fakturaci |
@@ -32,7 +32,7 @@ Nastavení Client ID a tokenů banky se ukládá jen v zařízení, proto je pot
 | Šablony | Předvyplněné pravidelné faktury |
 | DPH | Přiznání, kontrolní a souhrnné hlášení |
 | Daň z příjmů | Roční výpočet daně, sociálního a zdravotního pojištění |
-| Nastavení | Firma, účty v CZK, EUR a USD, řady, vzhled faktury, daňové údaje, údaje pro finanční úřad, banka, Google Disk, záloha |
+| Nastavení | Firma, hlavní účty v CZK, EUR a USD a další účty, řady, vzhled faktury, daňové údaje, údaje pro finanční úřad, banka, Google Disk, záloha |
 
 Nahoře je hledání napříč doklady a kontakty. Na úzkém displeji se boční menu změní na spodní lištu.
 
@@ -43,9 +43,14 @@ Nahoře je hledání napříč doklady a kontakty. Na úzkém displeji se bočn�
 - Odběratel se vybírá z kontaktů; převezme se jeho režim DPH, měna, jazyk, splatnost, text a číslo objednávky.
 - Číslo se doplní podle číselné řady, lze ho i zadat ručně. Duplicitní číslo aplikace odmítne.
 - Variabilní symbol se tvoří z číslic čísla faktury (nejvýše 10).
-- Měny: CZK, EUR, USD. Pro každou použitou měnu musí být v Nastavení zadaný bankovní účet. U cizí měny je nutný kurz ČNB k datu uskutečnění zdanitelného plnění (DUZP); aplikace ho umí načíst.
+- Bankovní účet se vybírá u každé faktury v poli **Bankovní účet**. Nabízí se hlavní účet měny faktury a další účty v téže měně, například samostatný účet pro jednu činnost (**Nastavení → Další účty**). Údaje účtu se uloží do faktury, takže pozdější změna v Nastavení vystavenou fakturu nezmění. IBAN českého účtu se dopočítá z čísla účtu ve tvaru `123456789/2010` a zkontroluje se.
+- Měny: CZK, EUR, USD. Pro každou použitou měnu musí být v Nastavení zadaný alespoň jeden bankovní účet. U cizí měny je nutný kurz ČNB k datu uskutečnění zdanitelného plnění (DUZP); aplikace ho umí načíst.
 - Jazyk faktury: čeština, angličtina, němčina.
 - Položky lze zadat s DPH i bez DPH (sazby 21, 12 a 0 %).
+- **Faktura po zaplacení**: pole **Zaplaceno dne** vyplňte, když fakturu vystavujete až po přijetí platby.
+  - Při uložení se zapíše úhrada; její částka musí odpovídat faktuře.
+  - Na faktuře je místo „K úhradě“ „Uhrazeno“, věta „Uhrazeno dne … – neplaťte.“ a žádný QR kód k platbě.
+  - U platby předem je DUZP den přijetí platby a fakturu je potřeba vystavit do 15 dnů.
 
 ### Režimy DPH
 
@@ -71,9 +76,54 @@ Faktura má stav neuhrazeno, částečně uhrazeno, uhrazeno, po splatnosti nebo
 
 ### PDF a QR kód
 
-PDF se vytváří přímo v prohlížeči podle náhledu faktury, s vloženým písmem a vektorovým textem. U faktur v CZK je na faktuře QR Platba, u faktur v EUR SEPA QR (lze vypnout). Faktury v USD QR kód nemají.
+PDF se vytváří přímo v prohlížeči podle náhledu faktury, s vloženým písmem a vektorovým textem. U faktur v CZK je na faktuře QR Platba, u faktur v EUR SEPA QR (lze vypnout). Faktury v USD a faktury vystavené po zaplacení QR kód nemají.
 
 Po uložení faktury se PDF automaticky nahraje na Google Disk. Již uložené PDF se nepřepisuje; po úpravě faktury vznikne nový soubor s označením verze.
+
+### K vystavení – návrhy faktur z jiného programu
+
+Jiný program (například agent, který vyřizuje zakázky) může připravit návrh faktury. Fakturu ale vždy vystaví člověk ve Fakturaci jedním kliknutím; číslo faktury přiděluje jen Fakturace.
+
+- Návrh je soubor `data/k_vystaveni/<id>.json` na Google Disku. Program ho tam zapíše například přes synchronizovanou složku Google Drive pro počítače. Bez přístupu k Disku lze návrh načíst ze souboru tlačítkem **Načíst návrh faktury** ve Vydaných fakturách.
+- Návrhy ve stavu `navrh` jsou v sekci Vydané faktury v kartě **K vystavení** a mezi úkoly v Přehledu. U každého je lhůta pro vystavení: 15 dnů od DUZP.
+- Vystavit lze jen **plně uhrazený** návrh. Faktura se vystavuje až po zaplacení, DUZP je den přijetí platby.
+- **Vystavit** založí nebo aktualizuje kontakt odběratele podle návrhu a otevře předvyplněnou fakturu. Předvyplní se položky, DUZP, úhrady, číslo objednávky a účet, na který klient platil. Uložením se faktura vystaví a PDF se uloží do `Faktury vydané/<rok>/<číslo>.pdf`.
+- Do návrhu se pak zapíše `stav: "vystaveno"`, číslo faktury, rok a cesta k PDF. Faktura nese `navrh_id`. Podle něj aplikace pozná vystavený návrh, i kdyby se zápis stavu ztratil, a druhou fakturu ze stejného návrhu nevystaví.
+- **Zamítnout** zapíše `stav: "zamitnuto"` s důvodem.
+- Návrh označený `"test": true` pochází z testovacího provozu. Před vystavením si aplikace vyžádá potvrzení, protože v ostré evidenci by spotřeboval číslo faktury.
+- Program, který návrhy zapisuje, nesmí přepsat návrh ve stavu `vystaveno` ani `zamitnuto`.
+
+Formát návrhu (hodnoty jsou jen ukázka):
+
+```json
+{
+  "format": "fakturace-navrh/1",
+  "id": "20270001",
+  "stav": "navrh",
+  "vytvoreno": "2027-01-10T10:00:00",
+  "zdroj": "zahradni-projekty",
+  "test": false,
+  "odberatel": {"nazev": "Jméno Příjmení", "ulice": "Ulice 1", "mesto": "Obec", "psc": "100 00", "stat": "CZ", "ico": "", "dic": "", "email": "klient@example.com"},
+  "mena": "CZK",
+  "polozky": [
+    {"nazev": "Zahradní projekt", "mnozstvi": 1, "jednotka": "ks", "cena": 23800, "typ_ceny": "s_dph", "sazba": 21},
+    {"nazev": "Sleva 50 %", "mnozstvi": 1, "cena": -11900, "typ_ceny": "s_dph", "sazba": 21}
+  ],
+  "celkem": 11900,
+  "uhrady": [{"datum": "2027-01-09", "castka": 11900}],
+  "duzp": "2027-01-09",
+  "ucet": {"cislo": "123456789/2010", "iban": ""},
+  "objednavka": "20270001",
+  "popis": "Zahradní projekt 20270001",
+  "text": "Děkuji za objednávku."
+}
+```
+
+- `id` smí obsahovat jen písmena bez diakritiky, číslice, `-` a `_` a musí být shodné s názvem souboru.
+- `typ_ceny` je `s_dph` (cena včetně DPH) nebo `bez_dph`. Sazba je 21, 12 nebo 0.
+- Součet položek musí být shodný s `celkem` i se součtem `uhrady`. Datum úhrady nesmí být v budoucnosti.
+- Účet se na faktuře vybere podle čísla účtu nebo IBAN v `ucet`. Když účet v Nastavení není, aplikace na to upozorní.
+- Variabilní symbol faktury je `vs` z návrhu (nepovinné pole), jinak číslice z `objednavka`. Je to symbol, se kterým klient platil, takže sekce Banka pozná jeho platbu jako už zapsanou a nenabízí ji k párování.
 
 ## Přijaté doklady
 
@@ -97,7 +147,7 @@ Odchozí platby, ke kterým se nenašel neuhrazený přijatý doklad, jsou vidě
 
 ### Automatické stahování (volitelné)
 
-Fio nedovoluje volat své API přímo z webové stránky, proto je potřeba prostředník ve vlastním účtu Cloudflare Workers. Jeho kód je připraven v **Nastavení → Banka**. Pro každý účet se používá token s oprávněním pouze ke čtení.
+Fio nedovoluje volat své API přímo z webové stránky, proto je potřeba prostředník ve vlastním účtu Cloudflare Workers. Jeho kód je připraven v **Nastavení → Banka**. Pro každý účet, včetně dalších účtů, se používá vlastní token s oprávněním pouze ke čtení. Platby ze všech účtů se párují společně.
 
 ## DPH
 
@@ -167,6 +217,7 @@ _Fakturace/
     sablony/<id>.json
     vydane/<rok>/<číslo>.json
     prijate/<rok_měsíc>/<číslo>.json
+    k_vystaveni/<id>.json      (návrhy faktur z jiného programu)
   Faktury vydané/
     <rok>/<číslo>.pdf
 ```

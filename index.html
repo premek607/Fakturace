@@ -3031,11 +3031,13 @@ function danPrijmy(rok, pausal) {
 /* ---------- roční zúčtování: daň z příjmů (DPFDP7), přehled ČSSZ (OSVC), přehled pro zdravotní pojišťovnu ---------- */
 const Dane = (() => {
   // prum = průměrná mzda pro pojistné; hran23 = hranice pro sazbu 23 %; soc_min/zdr_min = minimální měsíční vyměřovací základ (hlavní činnost)
+  // 2026: sociální minimum snížené během roku ze 40 % na 35 % průměrné mzdy, ve vyúčtování platí za celý rok (ČSSZ); 2027: průměrná mzda podle nařízení vlády č. 177/2026 Sb.
   const PARAM = {
     2023: {prum: 40324, hran23: 1935552, sleva: 30840, soc_pct: 50, soc_min: 10081, soc_max: 1935552, zdr_min: 20162},
     2024: {prum: 43967, hran23: 1582812, sleva: 30840, soc_pct: 55, soc_min: 13191, soc_max: 2110416, zdr_min: 21983.5},
     2025: {prum: 46557, hran23: 1676052, sleva: 30840, soc_pct: 55, soc_min: 16295, soc_max: 2234736, zdr_min: 23278.5},
-    2026: {prum: 48967, hran23: 1762812, sleva: 30840, soc_pct: 55, soc_min: 19587, soc_max: 2350416, zdr_min: 24483.5},
+    2026: {prum: 48967, hran23: 1762812, sleva: 30840, soc_pct: 55, soc_min: 17139, soc_max: 2350416, zdr_min: 24483.5},
+    2027: {prum: 51663, hran23: 1859868, sleva: 30840, soc_pct: 55, soc_min: 18083, soc_max: 2479824, zdr_min: 25831.5},
   };
   const SOC = 0.292, ZDR = 0.135, up = x => Math.ceil(x - 1e-9);
   const xesc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -3729,7 +3731,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.12.0';
+const VERZE = '2.12.1';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',

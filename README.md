@@ -1,6 +1,6 @@
 # Fakturace
 
-Popis fungování souboru `index.html` (verze aplikace 2.11.0).
+Popis fungování souboru `index.html` (verze aplikace 2.12.1).
 
 ## Co to je
 
@@ -191,7 +191,7 @@ V **Nastavení → Údaje pro finanční úřad (EPO)** se zadává finanční �
 - Výdaje se uplatňují paušálem 80, 60, 40 nebo 30 % včetně zákonných stropů.
 - Výsledkem je daň po slevě na poplatníka, sociální a zdravotní pojištění, doplatky či přeplatky a nové zálohy.
 - Lze stáhnout XML přiznání (DPFDP7) a XML přehledu pro ČSSZ. Údaje pro zdravotní pojišťovnu se opisují do jejího formuláře.
-- Úřední parametry jsou v aplikaci pro roky 2023–2026. Pro další roky je nutné je zadat v Nastavení.
+- Úřední parametry jsou v aplikaci pro roky 2023–2027. Pro další roky je nutné je zadat v Nastavení.
 
 Výpočet pokrývá jen jednoduchý případ (příjmy podle § 7 s paušálem, případně základ podle § 8, a základní sleva). Výstupy před podáním zkontrolujte.
 
@@ -261,6 +261,7 @@ V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON 
 - Rozhraní verze 2 přepisuje některé funkce staršího rozhraní, které v souboru zůstávají. Platí vždy pozdější definice.
 - Číselné řady používají značky `RRRR`, `RR`, `MM` a `NNN` (pořadí v roce). Výchozí je `RRRRMMNNN` pro vydané a `DFRRRRNNNN` pro přijaté doklady.
 - Nová verze se zjišťuje porovnáním konstanty `VERZE` na serveru a stránka se sama znovu načte. Při vydání změny je potřeba tuto konstantu zvýšit.
+- Výpočet daně a pojistného hlídá test `testy/dane.test.mjs` s vymyšlenými čísly: `uvx --from nodejs-wheel node --test testy/dane.test.mjs`. Při doplnění parametrů nového roku doplňte i jeho řádek v testu.
 - Aplikace nemá režim offline; k načtení stránky je potřeba připojení.
 
 ### Známá omezení

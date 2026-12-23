@@ -1,6 +1,6 @@
 # Fakturace
 
-Popis fungování souboru `index.html` (verze aplikace 2.12.3).
+Popis fungování souboru `index.html` (verze aplikace 2.13.0).
 
 ## Co to je
 
@@ -51,6 +51,16 @@ Nahoře je hledání napříč doklady a kontakty. Na úzkém displeji se bočn�
   - Při uložení se zapíše úhrada; její částka musí odpovídat faktuře.
   - Na faktuře je místo „K úhradě“ „Uhrazeno“, věta „Uhrazeno dne … – neplaťte.“ a žádný QR kód k platbě.
   - U platby předem je DUZP den přijetí platby a fakturu je potřeba vystavit do 15 dnů.
+
+### Značka
+
+Kdo podniká pod svým jménem, ale zákazníci ho znají pod značkou, vyplní ji v **Nastavení → Značka** (název, e-mail, případně telefon a logo).
+
+- Dodavatelem na faktuře zůstává jméno, sídlo, IČO a DIČ z Nastavení → Firma. Pod jméno se přidá řádek „provozovatel značky …“ a místo obecného e-mailu, telefonu a loga jsou tam údaje značky. Když značka nemá e-mail, zůstane obecný; telefon ani logo se nedoplní.
+- U faktury z návrhu (**K vystavení**) se značka uvede sama. U ostatních faktur a šablon ji zapnete přepínačem **Uvést značku**. Kopie, dobropis a šablona z hotové faktury ji převezmou.
+- Název a kontakt značky se uloží do faktury (`znacka`), takže pozdější změna nebo zrušení značky vystavenou fakturu nezmění. Logo se bere vždy aktuální z Nastavení.
+- ISDOC uvádí jako kontakt e-mail a telefon značky, dodavatele nemění. V předvyplněném e-mailu je značka v podpisu; aplikace připomene, ze které schránky zprávu poslat.
+- Značka se ukládá do `firma.json` jako položka `znacka`. Daňová podání dál používají údaje firmy.
 
 ### Režimy DPH
 
@@ -271,7 +281,7 @@ Zkouška projde celou aplikaci ve skutečném prohlížeči (Edge nebo Chrome) n
 
 - `uv run --script testy/zkouska.py` všechno zkontroluje samo a na konci napíše „VŠE V POŘÁDKU“, nebo „NENAHRÁVAT“ a co nevyšlo. Trvá zhruba 15 sekund, napoprvé déle, protože si `uv` stáhne potřebné součásti.
 - `uv run --script testy/zkouska.py --ukaz` otevře aplikaci s vymyšlenými daty k vyzkoušení rukou a vypíše částky, které mají vyjít. Zavřením okna data zmizí.
-- Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, fakturu z návrhu, výpis z banky, dobropis a storno. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
+- Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, fakturu z návrhu, značku na faktuře, výpis z banky, dobropis a storno. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
 - Nekontroluje synchronizaci s Google Diskem, ARES, kurzy ČNB ani stahování z Fio, protože potřebují internet.
 - Aplikace si při zkoušce myslí, že je 20. 1. 2027, aby výsledky vycházely stejně. Očekávané částky jsou na začátku `testy/zkouska.py`.
 - Automatické spuštění před každým nahráním větve `main` se zapíná jednou na každém počítači (Git Bash): `cp testy/pre-push .git/hooks/pre-push`. Když zkouška neprojde, nahrání se zastaví.

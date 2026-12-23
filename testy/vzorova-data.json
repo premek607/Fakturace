@@ -40,6 +40,11 @@
     "psc": "10000",
     "email": "jan.testovaci@example.com"
    }
+  },
+  "znacka": {
+   "nazev": "Vzorová zahrada",
+   "email": "info@example.com",
+   "telefon": ""
   }
  },
  "nastaveni.json": {

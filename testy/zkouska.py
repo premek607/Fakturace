@@ -257,6 +257,77 @@ def banka(o: Okno):
     stejne("stejný výpis podruhé", [o.karta("Spárováno k zapsání"), o.karta("Už zapsáno dříve")], ["0", "2"])
 
 
+def znacka(o: Okno):
+    """Značka jen na vybraných fakturách: nastavení, faktura z návrhu, dobropis, běžná faktura"""
+    PRUH = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiLz4="
+    def na_fakture(cislo, se_znackou, kde, nazev="Zelená <ukázka> & syn", mail="zahrada@example.com"):
+        o.jdi("vydana", cislo)
+        papir = o.s.locator(".paper")
+        t = papir.locator(".pa > div").first.inner_text()  # údaje dodavatele
+        stejne(kde + ", dodavatel", t.split("\n")[:2], ["Dodavatel", "Jan Testovací"])
+        obecny = "jan.testovaci@example.com"
+        ma_byt = {"12345679": True, f"provozovatel značky {nazev}": se_znackou, mail: se_znackou, obecny: not se_znackou}
+        stejne(kde, {x: x in t for x in ma_byt}, ma_byt)
+        stejne(kde + ", logo", papir.locator(".plogo").count(), 0 if se_znackou else 1)  # logo má jen firma, ne značka
+        isdoc = ET.fromstring(o.stahni("ISDOC")[1]).find(".//{*}AccountingSupplierParty")
+        stejne(kde + ", ISDOC", [isdoc.find(".//{*}PartyName/{*}Name").text, isdoc.find(".//{*}ElectronicMail").text], ["Jan Testovací", mail if se_znackou else obecny])
+        return o.doklad(cislo)
+    def uloz(cislo):
+        o.s.locator("#form").get_by_role("button", name=re.compile("^Uložit (fakturu|doklad)$")).click()
+        o.hlaska(f"Doklad {cislo} uložen")
+    prepinac = o.s.locator('[data-k="znacka"]')
+    # nastavení: značka se uloží, firma zůstane beze změny
+    firma = o.s.evaluate("JSON.parse(JSON.stringify(Store.firma()))")
+    o.s.evaluate("l => saveNast({faktura: {logo: l}})", PRUH)
+    o.jdi("nastaveni")
+    karta = o.s.locator("#s-znacka")
+    karta.locator('[data-k="nazev"]').fill("Zelená <ukázka> & syn")
+    karta.locator('[data-k="email"]').fill("zahrada")
+    karta.get_by_role("button", name="Uložit značku").click()
+    o.hlaska("E-mail značky není platný")
+    karta.locator('[data-k="email"]').fill("zahrada@example.com")
+    karta.get_by_role("button", name="Uložit značku").click()
+    o.hlaska("Značka uložena")
+    o.tlacitko("Uložit firmu a účty")
+    o.hlaska("Uloženo")
+    stejne("firma po uložení", o.s.evaluate("Store.firma()"), {**firma, "znacka": {"nazev": "Zelená <ukázka> & syn", "email": "zahrada@example.com", "telefon": ""}})
+    # faktura z návrhu má značku sama
+    o.s.evaluate("A.zNavrhu('20279999', 1)")
+    stejne("přepínač u návrhu", prepinac.is_checked(), True)
+    uloz("202701001")
+    stejne("částka se značkou", na_fakture("202701001", True, "faktura z návrhu")["soucty"]["celkem"], 6000)
+    if not o.stahni("Stáhnout PDF")[1].startswith(b"%PDF"):
+        raise AssertionError("PDF faktury se značkou není platné")
+    podpis = o.s.evaluate("vypln('{firma}', Store.get('202701001', 'vydana'))")
+    stejne("podpis v e-mailu", podpis, "Jan Testovací\nZelená <ukázka> & syn")
+    # běžná nová faktura značku nemá, dokud ji člověk nezapne; dobropis a kopie ji převezmou
+    o.s.evaluate("A.novaVydana()")
+    stejne("přepínač u nové faktury", prepinac.is_checked(), False)
+    o.s.evaluate("A.kopie('202612005')")
+    stejne("přepínač u kopie běžné faktury", prepinac.is_checked(), False)
+    uloz("202701002")
+    stejne("údaj o značce v běžné faktuře", "znacka" in na_fakture("202701002", False, "běžná faktura"), False)
+    o.s.evaluate("A.kopie('202612005')")
+    o.s.locator("label.sw", has=prepinac).click()
+    uloz("202701003")
+    na_fakture("202701003", True, "značka zapnutá ručně")
+    o.s.evaluate("A.dobropis('202701003')")
+    stejne("přepínač u dobropisu", prepinac.is_checked(), True)
+    uloz("202701004")
+    # zrušení značky v Nastavení vystavené faktury nezmění, ani když se upraví
+    o.jdi("nastaveni")
+    for pole in ("nazev", "email"):
+        karta.locator(f'[data-k="{pole}"]').fill("")
+    karta.get_by_role("button", name="Uložit značku").click()
+    o.hlaska("Značka zrušena")
+    na_fakture("202701004", True, "dobropis po zrušení značky")
+    o.s.evaluate("A.upravVydanou('202701001')")
+    uloz("202701001")
+    na_fakture("202701001", True, "upravená faktura po zrušení značky")
+    o.s.evaluate("A.novaVydana()")
+    stejne("přepínač bez nastavené značky", prepinac.count(), 0)
+
+
 def dobropis_a_storno(o: Okno):
     """Dobropis a storno"""
     o.jdi("vydana", "202612003")
@@ -272,7 +343,7 @@ def dobropis_a_storno(o: Okno):
     stejne("storno", o.doklad("202612003").get("storno"), True)
 
 
-ZKOUSKY = [(zaloha, 1280), (obrazovky, 1280), (obrazovky, 390), (prehled, 1280), (dph, 1280), (dan_z_prijmu, 1280), (nova_faktura, 1280), (faktura_z_navrhu, 1280),
+ZKOUSKY = [(zaloha, 1280), (obrazovky, 1280), (obrazovky, 390), (prehled, 1280), (dph, 1280), (dan_z_prijmu, 1280), (nova_faktura, 1280), (faktura_z_navrhu, 1280), (znacka, 1280),
            (banka, 1280), (dobropis_a_storno, 1280)]
 
 

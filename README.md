@@ -269,7 +269,7 @@ V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON 
 
 Zkouška projde celou aplikaci ve skutečném prohlížeči (Edge nebo Chrome) na vymyšlených datech. Potřebuje jen `uv`. Vaše data ani Google Disk nepoužívá: prohlížeč je dočasný a internet má vypnutý.
 
-- `uv run --script testy/zkouska.py` všechno zkontroluje samo a na konci napíše „VŠE V POŘÁDKU“, nebo „NENAHRÁVAT“ a co nevyšlo. Trvá asi půl minuty.
+- `uv run --script testy/zkouska.py` všechno zkontroluje samo a na konci napíše „VŠE V POŘÁDKU“, nebo „NENAHRÁVAT“ a co nevyšlo. Trvá zhruba 15 sekund, napoprvé déle, protože si `uv` stáhne potřebné součásti.
 - `uv run --script testy/zkouska.py --ukaz` otevře aplikaci s vymyšlenými daty k vyzkoušení rukou a vypíše částky, které mají vyjít. Zavřením okna data zmizí.
 - Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, fakturu z návrhu, výpis z banky, dobropis a storno. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
 - Nekontroluje synchronizaci s Google Diskem, ARES, kurzy ČNB ani stahování z Fio, protože potřebují internet.

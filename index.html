@@ -3482,7 +3482,7 @@ const DAN_LBL = 'Zahrnout do přiznání k dani z příjmů F. O.';
 const selSazba = (i, it) => `<select onchange="F.items[${i}].sazba=+this.value;A.sum()">${SAZBY.map(s => `<option${+it.sazba === s ? ' selected' : ''}>${s}</option>`).join('')}</select>`;
 const selTyp = (i, it, opts) => `<select onchange="F.items[${i}].typ_ceny=this.value;A.sum()">${opts.map(o => `<option value="${o[0]}"${(it.typ_ceny || opts[0][0]) === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>`;
 const itemsRows = () => F.items.map((it, i) => { const vyd = F.typ === 'vydana', tuz = !vyd || F.rezim === 'tuzemsko';
-  return `<tr><td><input value="${esc(it.nazev)}" list="cenik" oninput="F.items[${i}].nazev=this.value" onchange="A.itemPick(${i},this.value)" placeholder="Popis"></td>
+  return `<tr><td><input value="${esc(it.nazev)}" list="cenik" oninput="F.items[${i}].nazev=this.value" onchange="A.itemPick(${i},this)" placeholder="Popis"></td>
   <td><input class="n" inputmode="decimal" value="${esc(it.mnozstvi)}" oninput="F.items[${i}].mnozstvi=num(this.value);A.sum()"></td><td><input class="u" value="${esc(it.jednotka || '')}" oninput="F.items[${i}].jednotka=this.value"></td>
   <td><input class="n" inputmode="decimal" value="${esc(it.cena)}" oninput="F.items[${i}].cena=num(this.value);A.sum()"></td>
   <td>${tuz ? selTyp(i, it, vyd ? [['bez_dph', 'bez DPH'], ['s_dph', 's DPH']] : [['s_dph', 's DPH'], ['bez_dph', 'bez DPH'], ['zaklad', 'jen základ']]) : '<span class="muted">bez DPH</span>'}</td>
@@ -3731,7 +3731,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.12.2';
+const VERZE = '2.12.3';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -4026,7 +4026,11 @@ function nabidka() { const m = new Map(); for (const c of Cenik()) m.set(c.nazev
   const k = F && Store.kontakt(F.odberatel), nz = k && k.nazev;
   for (const d of Store.docs().filter(d => d.typ === 'vydana' && !d.storno && (!nz || (d.partner || {}).nazev === nz)).sort((a, b) => b.datum_vystaveni.localeCompare(a.datum_vystaveni)).slice(0, 24)) for (const p of d.polozky) if (p.nazev && !m.has(p.nazev)) m.set(p.nazev, {cena: p.cena, jednotka: p.jednotka, typ_ceny: p.typ_ceny || 'bez_dph'});
   return m; }
-A.itemPick = (i, val) => { if (!F || F.typ !== 'vydana') return; const h = nabidka().get(val); if (h && !(+F.items[i].cena)) { A.read(); F.items[i].nazev = val; F.items[i].cena = h.cena; F.items[i].jednotka = h.jednotka || ''; F.items[i].typ_ceny = h.typ_ceny; render(); } };
+// Doplní jen daný řádek. Překreslení celého formuláře by zrušilo políčko, do kterého se právě přechází, a napsané množství by se ztratilo.
+A.itemPick = (i, el) => { if (!F || F.typ !== 'vydana') return; const it = F.items[i], h = nabidka().get(el.value); if (!h || +it.cena) return;
+  it.cena = h.cena; it.jednotka = h.jednotka || ''; it.typ_ceny = h.typ_ceny;
+  const r = el.closest('tr'), [, , jednotka, cena] = r.querySelectorAll('input'), typ = r.querySelector('select');
+  jednotka.value = it.jednotka; cena.value = it.cena ?? ''; if (typ) typ.value = it.typ_ceny; A.sum(); };
 A.fch = what => { A.read(); if (what === 'odb') applyKontakt(F, F.odberatel); if (what === 'rezim') F.items.forEach(i => i.sazba = REZIM[F.rezim].sazba);
   if (what === 'jazyk') F.text = defText(Store.kontakt(F.odberatel), F.jazyk);
   if (what === 'datum' && F.typ === 'vydana') { const c = Store.kontakt(F.odberatel) || {}; F.duzp = F.datum_vystaveni; F.splatnost = addDays(F.datum_vystaveni, c.splatnost_dni || Store.nast().faktura.splatnost_dni); }

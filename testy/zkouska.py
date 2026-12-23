@@ -182,15 +182,21 @@ def dan_z_prijmu(o: Okno):
 
 def nova_faktura(o: Okno):
     """Nová faktura, její PDF a ISDOC, číselná řada"""
-    def vypln(cislo=""):
+    def vypln(cislo="", mysi=False):
         o.s.get_by_role("button", name="+ Nová faktura").first.click()
         o.s.locator('[data-k="odberatel"]').select_option(label="Vzorová firma s.r.o.")
         o.s.locator('[data-k="cislo"]').fill(cislo)
         pole = o.s.locator("table.items tbody tr").first.locator("input")
-        pole.nth(0).fill("Konzultace")
-        pole.nth(0).blur()  # cena a jednotka se doplní z ceníku a řádek se překreslí
-        o.s.wait_for_function("F.items[0].cena === 1500")
-        pole.nth(1).fill("2")
+        pole.nth(0).click()
+        o.s.keyboard.type("Konzultace")
+        # cena a jednotka se doplní z ceníku při přechodu na množství, napsané číslo se přitom nesmí ztratit
+        if mysi:
+            pole.nth(1).click(click_count=3)
+        else:
+            o.s.keyboard.press("Tab")
+        o.s.keyboard.type("2")
+        stejne("množství, jednotka a cena po výběru z ceníku " + ("(myš)" if mysi else "(Tab)"),
+               [pole.nth(i).input_value() for i in (1, 2, 3)], ["2", "h", "1500"])
         o.tlacitko("Uložit fakturu")
     vypln()
     o.hlaska("Doklad 202701001 uložen")
@@ -206,8 +212,9 @@ def nova_faktura(o: Okno):
     stejne("ISDOC, částka k úhradě", float(ET.fromstring(isdoc).find(".//{*}PayableAmount").text), 3630.0)
     vypln("202701001")
     o.hlaska("Číslo 202701001 už existuje")
-    vypln()
+    vypln(mysi=True)
     o.hlaska("Doklad 202701002 uložen")
+    stejne("celkem u druhé faktury", o.doklad("202701002")["soucty"]["celkem"], 3630)
 
 
 def faktura_z_navrhu(o: Okno):

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Před nahráním větve main na GitHub vyzkouší přesně tu verzi, která se nahrává. Když zkouška neprojde, nahrání zastaví.
+# Zapnutí na počítači (jednou, v Git Bash ve složce repozitáře):  cp testy/pre-push .git/hooks/pre-push
+while read -r _ sha cil _; do
+  [ "$cil" = refs/heads/main ] || continue
+  git cat-file -e "$sha:testy/zkouska.py" 2>/dev/null || continue   # mazání větve nebo verze bez zkoušky
+  slozka="$(mktemp -d)" || exit 1
+  git archive "$sha" index.html testy | tar -x -C "$slozka" && uv run --script "$slozka/testy/zkouska.py" </dev/null
+  vysledek=$?
+  rm -rf "$slozka"
+  [ "$vysledek" = 0 ] || { echo "Zkouška neprošla, nic se nenahrálo." >&2; exit 1; }
+done
+exit 0

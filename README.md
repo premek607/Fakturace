@@ -250,7 +250,7 @@ V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON 
 ## Bezpečnost a soukromí
 
 - Kód v repozitáři neobsahuje data evidence. Ta jsou jen v zařízení a na Google Disku uživatele.
-- **Do veřejného repozitáře nikdy nenahrávejte** zálohy JSON, soubory ze složky `_Fakturace`, bankovní výpisy, PDF faktur, exporty XML ani tokeny.
+- **Do veřejného repozitáře nikdy nenahrávejte** zálohy JSON, soubory ze složky `_Fakturace`, bankovní výpisy, PDF faktur, exporty XML ani tokeny. Výjimkou jsou `testy/vzorova-data.json` a `testy/vzorovy-vypis.json`, kde je všechno vymyšlené.
 - Aplikace žádá o plný přístup ke Google Disku. Používejte ji jen z adresy, které důvěřujete, a hlídejte, kdo může kód v repozitáři měnit.
 - Data i tokeny banky jsou v úložišti prohlížeče nešifrované. Zařízení chraňte heslem a aplikaci neotevírejte na cizím počítači.
 
@@ -264,6 +264,18 @@ V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON 
 - Nová verze se zjišťuje porovnáním konstanty `VERZE` na serveru a stránka se sama znovu načte. Při vydání změny je potřeba tuto konstantu zvýšit.
 - Výpočet daně a pojistného hlídá test `testy/dane.test.mjs` s vymyšlenými čísly: `uvx --from nodejs-wheel node --test testy/dane.test.mjs`. Při doplnění parametrů nového roku doplňte i jeho řádek v testu.
 - Aplikace nemá režim offline; k načtení stránky je potřeba připojení.
+
+### Zkouška před nahráním
+
+Zkouška projde celou aplikaci ve skutečném prohlížeči (Edge nebo Chrome) na vymyšlených datech. Potřebuje jen `uv`. Vaše data ani Google Disk nepoužívá: prohlížeč je dočasný a internet má vypnutý.
+
+- `uv run --script testy/zkouska.py` všechno zkontroluje samo a na konci napíše „VŠE V POŘÁDKU“, nebo „NENAHRÁVAT“ a co nevyšlo. Trvá asi půl minuty.
+- `uv run --script testy/zkouska.py --ukaz` otevře aplikaci s vymyšlenými daty k vyzkoušení rukou a vypíše částky, které mají vyjít. Zavřením okna data zmizí.
+- Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, fakturu z návrhu, výpis z banky, dobropis a storno. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
+- Nekontroluje synchronizaci s Google Diskem, ARES, kurzy ČNB ani stahování z Fio, protože potřebují internet.
+- Aplikace si při zkoušce myslí, že je 20. 1. 2027, aby výsledky vycházely stejně. Očekávané částky jsou na začátku `testy/zkouska.py`.
+- Automatické spuštění před každým nahráním větve `main` se zapíná jednou na každém počítači (Git Bash): `cp testy/pre-push .git/hooks/pre-push`. Když zkouška neprojde, nahrání se zastaví.
+- Vzorová data jsou běžná záloha aplikace. Změníte je tak, že je v režimu `--ukaz` upravíte, stáhnete zálohu a nahradíte jí `testy/vzorova-data.json`. Pak upravte i očekávané částky.
 
 ### Známá omezení
 

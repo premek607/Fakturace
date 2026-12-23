@@ -1,0 +1,5 @@
+{"accountStatement": {"info": {"currency": "CZK"}, "transactionList": {"transaction": [
+  {"column22": {"value": 900000001}, "column0": {"value": "2027-01-18+0100"}, "column1": {"value": 121000.0}, "column14": {"value": "CZK"}, "column5": {"value": "202612003"}, "column10": {"value": "Vzorová firma s.r.o."}},
+  {"column22": {"value": 900000002}, "column0": {"value": "2027-01-18+0100"}, "column1": {"value": -1120.0}, "column14": {"value": "CZK"}, "column5": {"value": "202678"}, "column10": {"value": "Dodavatel vzorek a.s."}},
+  {"column22": {"value": 900000003}, "column0": {"value": "2027-01-19+0100"}, "column1": {"value": 500.0}, "column14": {"value": "CZK"}, "column5": {"value": "42"}, "column10": {"value": "Neznámý plátce"}}
+]}}}

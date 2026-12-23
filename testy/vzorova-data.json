@@ -1,0 +1,878 @@
+{
+ "firma.json": {
+  "nazev": "Jan Testovací",
+  "ulice": "Zkušební 1",
+  "mesto": "Vzorov",
+  "psc": "100 00",
+  "ico": "12345679",
+  "dic": "CZ12345679",
+  "email": "jan.testovaci@example.com",
+  "telefon": "",
+  "konstantni_symbol": "",
+  "zapis": "Fyzická osoba zapsaná v živnostenském rejstříku.",
+  "ucty": {
+   "CZK": {
+    "cislo": "19-2000145399/0800",
+    "iban": "CZ6508000000192000145399",
+    "iban_tisk": "CZ65 0800 0000 1920 0014 5399",
+    "swift": "GIBACZPX"
+   },
+   "EUR": {
+    "cislo": "",
+    "iban": "DE89370400440532013000",
+    "iban_tisk": "DE89 3704 0044 0532 0130 00",
+    "swift": "COBADEFFXXX"
+   }
+  },
+  "ucty_dalsi": [],
+  "epo_profil": {
+   "c_okec": "620000",
+   "VetaP": {
+    "typ_ds": "F",
+    "c_ufo": "451",
+    "c_pracufo": "2001",
+    "dic": "12345679",
+    "jmeno": "Jan",
+    "prijmeni": "Testovací",
+    "ulice": "Zkušební",
+    "c_pop": "1",
+    "naz_obce": "Vzorov",
+    "psc": "10000",
+    "email": "jan.testovaci@example.com"
+   }
+  }
+ },
+ "nastaveni.json": {
+  "rady": {
+   "vydane": "RRRRMMNNN",
+   "prijate": "DFRRRRNNNN"
+  },
+  "faktura": {
+   "splatnost_dni": 14,
+   "text_cs": "Děkuji předem za včasnou úhradu.",
+   "text_en": "Thank you for your business.",
+   "barva": "#1E9BE0"
+  },
+  "dan_prijmy": {
+   "pausal": 60,
+   "rucne": {},
+   "zalohy_dan": {},
+   "zalohy_soc": {
+    "2026": 57000
+   },
+   "zalohy_zdr": {
+    "2026": 36000
+   },
+   "zd8": {}
+  },
+  "osoba": {
+   "titul": "",
+   "rodne_cislo": "0000000000",
+   "datum_narozeni": "1980-01-01",
+   "cssz_vs": "1234567890",
+   "cssz_ossz": "111",
+   "nemocenske": "",
+   "zp_nazev": "Vzorová pojišťovna"
+  }
+ },
+ "kontakty/00000019.json": {
+  "klic": "00000019",
+  "nazev": "Vzorová firma s.r.o.",
+  "ico": "00000019",
+  "dic": "CZ00000019",
+  "ulice": "Příkladná 2",
+  "mesto": "Vzorov",
+  "psc": "100 00",
+  "stat": "CZ",
+  "email": "fakturace@example.com",
+  "rezim": "tuzemsko",
+  "mena": "CZK",
+  "jazyk": "cs",
+  "splatnost_dni": 14,
+  "iban": "",
+  "aliasy": [],
+  "stat_nazev": "Česká republika"
+ },
+ "kontakty/DE123456789.json": {
+  "klic": "DE123456789",
+  "nazev": "Muster GmbH",
+  "ico": "",
+  "dic": "DE123456789",
+  "ulice": "Musterstraße 3",
+  "mesto": "Musterstadt",
+  "psc": "12345",
+  "stat": "DE",
+  "email": "rechnung@example.com",
+  "rezim": "eu_sluzba",
+  "mena": "EUR",
+  "jazyk": "de",
+  "splatnost_dni": 14,
+  "iban": "",
+  "aliasy": [],
+  "stat_nazev": "Germany"
+ },
+ "kontakty/Eva-Prikladna.json": {
+  "klic": "Eva-Prikladna",
+  "nazev": "Eva Příkladná",
+  "ico": "",
+  "dic": "",
+  "ulice": "Ukázková 4",
+  "mesto": "Vzorov",
+  "psc": "100 00",
+  "stat": "CZ",
+  "email": "eva.prikladna@example.com",
+  "rezim": "tuzemsko",
+  "mena": "CZK",
+  "jazyk": "cs",
+  "splatnost_dni": 14,
+  "iban": "",
+  "aliasy": [],
+  "stat_nazev": "Česká republika"
+ },
+ "cenik/konzultace.json": {
+  "id": "konzultace",
+  "nazev": "Konzultace",
+  "jednotka": "h",
+  "cena": 1500,
+  "typ_ceny": "bez_dph"
+ },
+ "vydane/2026/202601001.json": {
+  "typ": "vydana",
+  "cislo": "202601001",
+  "verze": 2,
+  "vs": "202601001",
+  "partner": {
+   "nazev": "Vzorová firma s.r.o.",
+   "ulice": "Příkladná 2",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "stat_nazev": "Česká republika",
+   "ico": "00000019",
+   "dic": "CZ00000019",
+   "email": "fakturace@example.com"
+  },
+  "datum_vystaveni": "2026-01-31",
+  "duzp": "2026-01-31",
+  "datum_uplatneni": "2026-01-31",
+  "splatnost": "2026-02-14",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "rezim": "tuzemsko",
+  "jazyk": "cs",
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "jednotka": "ks",
+    "typ_ceny": "bez_dph",
+    "sazba": 21,
+    "nazev": "Vývoj aplikace",
+    "cena": 200000,
+    "cleneni": "01-02",
+    "zaklad": 200000,
+    "dph": 42000,
+    "celkem": 242000,
+    "zaklad_czk": 200000,
+    "dph_czk": 42000,
+    "celkem_czk": 242000
+   }
+  ],
+  "soucty": {
+   "zaklad": 200000,
+   "dph": 42000,
+   "celkem": 242000,
+   "zaklad_czk": 200000,
+   "dph_czk": 42000,
+   "celkem_czk": 242000
+  },
+  "ucet": {
+   "cislo": "19-2000145399/0800",
+   "iban": "CZ6508000000192000145399",
+   "iban_tisk": "CZ65 0800 0000 1920 0014 5399",
+   "swift": "GIBACZPX",
+   "banka": ""
+  },
+  "ucet_klic": "CZK",
+  "text": "Děkuji předem za včasnou úhradu.",
+  "text_rezim": null,
+  "objednavka": null,
+  "popis": "Vzorová firma s.r.o.",
+  "uhrady": [
+   {
+    "datum": "2026-02-10",
+    "castka": 242000
+   }
+  ],
+  "dan_z_prijmu": true,
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00",
+  "qr": "SPD*1.0*ACC:CZ6508000000192000145399+GIBACZPX*AM:242000.00*CC:CZK*X-VS:202601001*DT:20260214*MSG:Faktura 202601001",
+  "zmeneno": "2027-01-20T09:00:00"
+ },
+ "vydane/2026/202606002.json": {
+  "typ": "vydana",
+  "cislo": "202606002",
+  "verze": 2,
+  "vs": "202606002",
+  "partner": {
+   "nazev": "Vzorová firma s.r.o.",
+   "ulice": "Příkladná 2",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "stat_nazev": "Česká republika",
+   "ico": "00000019",
+   "dic": "CZ00000019",
+   "email": "fakturace@example.com"
+  },
+  "datum_vystaveni": "2026-06-30",
+  "duzp": "2026-06-30",
+  "datum_uplatneni": "2026-06-30",
+  "splatnost": "2026-07-14",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "rezim": "tuzemsko",
+  "jazyk": "cs",
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "jednotka": "ks",
+    "typ_ceny": "bez_dph",
+    "sazba": 21,
+    "nazev": "Vývoj aplikace",
+    "cena": 300000,
+    "cleneni": "01-02",
+    "zaklad": 300000,
+    "dph": 63000,
+    "celkem": 363000,
+    "zaklad_czk": 300000,
+    "dph_czk": 63000,
+    "celkem_czk": 363000
+   }
+  ],
+  "soucty": {
+   "zaklad": 300000,
+   "dph": 63000,
+   "celkem": 363000,
+   "zaklad_czk": 300000,
+   "dph_czk": 63000,
+   "celkem_czk": 363000
+  },
+  "ucet": {
+   "cislo": "19-2000145399/0800",
+   "iban": "CZ6508000000192000145399",
+   "iban_tisk": "CZ65 0800 0000 1920 0014 5399",
+   "swift": "GIBACZPX",
+   "banka": ""
+  },
+  "ucet_klic": "CZK",
+  "text": "Děkuji předem za včasnou úhradu.",
+  "text_rezim": null,
+  "objednavka": null,
+  "popis": "Vzorová firma s.r.o.",
+  "uhrady": [
+   {
+    "datum": "2026-07-10",
+    "castka": 363000
+   }
+  ],
+  "dan_z_prijmu": true,
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00",
+  "qr": "SPD*1.0*ACC:CZ6508000000192000145399+GIBACZPX*AM:363000.00*CC:CZK*X-VS:202606002*DT:20260714*MSG:Faktura 202606002",
+  "zmeneno": "2027-01-20T09:00:00"
+ },
+ "vydane/2026/202612003.json": {
+  "typ": "vydana",
+  "cislo": "202612003",
+  "verze": 1,
+  "vs": "202612003",
+  "partner": {
+   "nazev": "Vzorová firma s.r.o.",
+   "ulice": "Příkladná 2",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "stat_nazev": "Česká republika",
+   "ico": "00000019",
+   "dic": "CZ00000019",
+   "email": "fakturace@example.com"
+  },
+  "datum_vystaveni": "2026-12-15",
+  "duzp": "2026-12-15",
+  "datum_uplatneni": "2026-12-15",
+  "splatnost": "2026-12-29",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "rezim": "tuzemsko",
+  "jazyk": "cs",
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "jednotka": "ks",
+    "typ_ceny": "bez_dph",
+    "sazba": 21,
+    "nazev": "Vývoj aplikace",
+    "cena": 100000,
+    "cleneni": "01-02",
+    "zaklad": 100000,
+    "dph": 21000,
+    "celkem": 121000,
+    "zaklad_czk": 100000,
+    "dph_czk": 21000,
+    "celkem_czk": 121000
+   }
+  ],
+  "soucty": {
+   "zaklad": 100000,
+   "dph": 21000,
+   "celkem": 121000,
+   "zaklad_czk": 100000,
+   "dph_czk": 21000,
+   "celkem_czk": 121000
+  },
+  "ucet": {
+   "cislo": "19-2000145399/0800",
+   "iban": "CZ6508000000192000145399",
+   "iban_tisk": "CZ65 0800 0000 1920 0014 5399",
+   "swift": "GIBACZPX",
+   "banka": ""
+  },
+  "ucet_klic": "CZK",
+  "text": "Děkuji předem za včasnou úhradu.",
+  "text_rezim": null,
+  "objednavka": null,
+  "popis": "Vzorová firma s.r.o.",
+  "uhrady": [],
+  "dan_z_prijmu": true,
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00",
+  "qr": "SPD*1.0*ACC:CZ6508000000192000145399+GIBACZPX*AM:121000.00*CC:CZK*X-VS:202612003*DT:20261229*MSG:Faktura 202612003"
+ },
+ "vydane/2026/202612004.json": {
+  "typ": "vydana",
+  "cislo": "202612004",
+  "verze": 2,
+  "vs": "202612004",
+  "partner": {
+   "nazev": "Muster GmbH",
+   "ulice": "Musterstraße 3",
+   "mesto": "Musterstadt",
+   "psc": "12345",
+   "stat": "DE",
+   "stat_nazev": "Germany",
+   "ico": null,
+   "dic": "DE123456789",
+   "email": "rechnung@example.com"
+  },
+  "datum_vystaveni": "2026-12-18",
+  "duzp": "2026-12-18",
+  "datum_uplatneni": "2026-12-18",
+  "splatnost": "2027-01-01",
+  "mena": "EUR",
+  "kurz": 24.5,
+  "kurz_mnozstvi": 1,
+  "rezim": "eu_sluzba",
+  "jazyk": "de",
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "jednotka": "ks",
+    "typ_ceny": "bez_dph",
+    "sazba": 0,
+    "nazev": "Beratung",
+    "cena": 4000,
+    "cleneni": "21",
+    "zaklad": 4000,
+    "dph": 0,
+    "celkem": 4000,
+    "zaklad_czk": 98000,
+    "dph_czk": 0,
+    "celkem_czk": 98000
+   }
+  ],
+  "soucty": {
+   "zaklad": 4000,
+   "dph": 0,
+   "celkem": 4000,
+   "zaklad_czk": 98000,
+   "dph_czk": 0,
+   "celkem_czk": 98000
+  },
+  "ucet": {
+   "cislo": "",
+   "iban": "DE89370400440532013000",
+   "iban_tisk": "DE89 3704 0044 0532 0130 00",
+   "swift": "COBADEFFXXX",
+   "banka": ""
+  },
+  "ucet_klic": "EUR",
+  "text": "Vielen Dank für Ihren Auftrag.",
+  "text_rezim": "Steuerschuldnerschaft des Leistungsempfängers – Reverse Charge (daň odvede zákazník).\nArt. 196 der Richtlinie 2006/112/EG.",
+  "objednavka": null,
+  "popis": "Muster GmbH",
+  "uhrady": [
+   {
+    "datum": "2026-12-28",
+    "castka": 4000,
+    "kurz": 24.4
+   }
+  ],
+  "dan_z_prijmu": true,
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00",
+  "qr": null,
+  "zmeneno": "2027-01-20T09:00:00"
+ },
+ "vydane/2026/202612005.json": {
+  "typ": "vydana",
+  "cislo": "202612005",
+  "verze": 1,
+  "vs": "202612005",
+  "partner": {
+   "nazev": "Eva Příkladná",
+   "ulice": "Ukázková 4",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "stat_nazev": "Česká republika",
+   "ico": null,
+   "dic": null,
+   "email": "eva.prikladna@example.com"
+  },
+  "datum_vystaveni": "2026-12-20",
+  "duzp": "2026-12-20",
+  "datum_uplatneni": "2026-12-20",
+  "splatnost": "2027-01-03",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "rezim": "tuzemsko",
+  "jazyk": "cs",
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "jednotka": "ks",
+    "typ_ceny": "s_dph",
+    "sazba": 21,
+    "nazev": "Návrh",
+    "cena": 6000,
+    "cleneni": "01-02",
+    "zaklad": 4958.68,
+    "dph": 1041.32,
+    "celkem": 6000,
+    "zaklad_czk": 4958.68,
+    "dph_czk": 1041.32,
+    "celkem_czk": 6000
+   }
+  ],
+  "soucty": {
+   "zaklad": 4958.68,
+   "dph": 1041.32,
+   "celkem": 6000,
+   "zaklad_czk": 4958.68,
+   "dph_czk": 1041.32,
+   "celkem_czk": 6000
+  },
+  "ucet": {
+   "cislo": "19-2000145399/0800",
+   "iban": "CZ6508000000192000145399",
+   "iban_tisk": "CZ65 0800 0000 1920 0014 5399",
+   "swift": "GIBACZPX",
+   "banka": ""
+  },
+  "ucet_klic": "CZK",
+  "text": "Děkuji předem za včasnou úhradu.",
+  "text_rezim": null,
+  "objednavka": null,
+  "popis": "Eva Příkladná",
+  "uhrady": [
+   {
+    "datum": "2026-12-20",
+    "castka": 6000
+   }
+  ],
+  "dan_z_prijmu": true,
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00",
+  "uhrazeno_pri_vystaveni": "2026-12-20",
+  "qr": "SPD*1.0*ACC:CZ6508000000192000145399+GIBACZPX*AM:6000.00*CC:CZK*X-VS:202612005*DT:20270103*MSG:Faktura 202612005"
+ },
+ "vydane/2026/202612006.json": {
+  "typ": "vydana",
+  "cislo": "202612006",
+  "verze": 2,
+  "vs": "202612006",
+  "partner": {
+   "nazev": "Vzorová firma s.r.o.",
+   "ulice": "Příkladná 2",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "stat_nazev": "Česká republika",
+   "ico": "00000019",
+   "dic": "CZ00000019",
+   "email": "fakturace@example.com"
+  },
+  "datum_vystaveni": "2026-12-22",
+  "duzp": "2026-12-22",
+  "datum_uplatneni": "2026-12-22",
+  "splatnost": "2027-01-05",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "rezim": "tuzemsko",
+  "jazyk": "cs",
+  "polozky": [
+   {
+    "mnozstvi": -1,
+    "jednotka": "ks",
+    "typ_ceny": "bez_dph",
+    "sazba": 21,
+    "nazev": "Vývoj aplikace",
+    "cena": 10000,
+    "cleneni": "01-02",
+    "zaklad": -10000,
+    "dph": -2100,
+    "celkem": -12100,
+    "zaklad_czk": -10000,
+    "dph_czk": -2100,
+    "celkem_czk": -12100
+   }
+  ],
+  "soucty": {
+   "zaklad": -10000,
+   "dph": -2100,
+   "celkem": -12100,
+   "zaklad_czk": -10000,
+   "dph_czk": -2100,
+   "celkem_czk": -12100
+  },
+  "ucet": {
+   "cislo": "19-2000145399/0800",
+   "iban": "CZ6508000000192000145399",
+   "iban_tisk": "CZ65 0800 0000 1920 0014 5399",
+   "swift": "GIBACZPX",
+   "banka": ""
+  },
+  "ucet_klic": "CZK",
+  "text": "Oprava k dokladu 202606002.\nDůvod opravy: sleva po reklamaci",
+  "text_rezim": null,
+  "objednavka": null,
+  "popis": "Vzorová firma s.r.o.",
+  "uhrady": [
+   {
+    "datum": "2026-12-28",
+    "castka": -12100
+   }
+  ],
+  "dan_z_prijmu": true,
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00",
+  "druh": "dobropis",
+  "k_dokladu": "202606002",
+  "qr": null,
+  "zmeneno": "2027-01-20T09:00:00"
+ },
+ "vydane/2026/202612007.json": {
+  "typ": "vydana",
+  "cislo": "202612007",
+  "verze": 2,
+  "vs": "202612007",
+  "partner": {
+   "nazev": "Vzorová firma s.r.o.",
+   "ulice": "Příkladná 2",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "stat_nazev": "Česká republika",
+   "ico": "00000019",
+   "dic": "CZ00000019",
+   "email": "fakturace@example.com"
+  },
+  "datum_vystaveni": "2026-12-23",
+  "duzp": "2026-12-23",
+  "datum_uplatneni": "2026-12-23",
+  "splatnost": "2027-01-06",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "rezim": "tuzemsko",
+  "jazyk": "cs",
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "jednotka": "ks",
+    "typ_ceny": "bez_dph",
+    "sazba": 21,
+    "nazev": "Omylem vystavená položka",
+    "cena": 50000,
+    "cleneni": "01-02",
+    "zaklad": 50000,
+    "dph": 10500,
+    "celkem": 60500,
+    "zaklad_czk": 50000,
+    "dph_czk": 10500,
+    "celkem_czk": 60500
+   }
+  ],
+  "soucty": {
+   "zaklad": 50000,
+   "dph": 10500,
+   "celkem": 60500,
+   "zaklad_czk": 50000,
+   "dph_czk": 10500,
+   "celkem_czk": 60500
+  },
+  "ucet": {
+   "cislo": "19-2000145399/0800",
+   "iban": "CZ6508000000192000145399",
+   "iban_tisk": "CZ65 0800 0000 1920 0014 5399",
+   "swift": "GIBACZPX",
+   "banka": ""
+  },
+  "ucet_klic": "CZK",
+  "text": "Děkuji předem za včasnou úhradu.",
+  "text_rezim": null,
+  "objednavka": null,
+  "popis": "Vzorová firma s.r.o.",
+  "uhrady": [],
+  "dan_z_prijmu": true,
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00",
+  "qr": "SPD*1.0*ACC:CZ6508000000192000145399+GIBACZPX*AM:60500.00*CC:CZK*X-VS:202612007*DT:20270106*MSG:Faktura 202612007",
+  "storno": true,
+  "zmeneno": "2027-01-20T09:00:00"
+ },
+ "prijate/2026_12/DF20260001.json": {
+  "typ": "prijata",
+  "cislo": "DF20260001",
+  "verze": 1,
+  "externi_cislo": "FV-2026-77",
+  "vs": "202677",
+  "partner": {
+   "nazev": "Dodavatel vzorek a.s.",
+   "ulice": "Skladová 5",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "ico": "00000027",
+   "dic": "CZ00000027"
+  },
+  "datum_vystaveni": "2026-12-10",
+  "duzp": "2026-12-10",
+  "datum_uplatneni": "2026-12-31",
+  "splatnost": "2026-12-24",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "nazev": "Notebook",
+    "cena": 20000,
+    "typ_ceny": "bez_dph",
+    "sazba": 21,
+    "cleneni": "40-41",
+    "zaklad": 20000,
+    "dph": 4200,
+    "celkem": 24200,
+    "zaklad_czk": 20000,
+    "dph_czk": 4200,
+    "celkem_czk": 24200
+   }
+  ],
+  "soucty": {
+   "zaklad": 20000,
+   "dph": 4200,
+   "celkem": 24200,
+   "zaklad_czk": 20000,
+   "dph_czk": 4200,
+   "celkem_czk": 24200
+  },
+  "popis": "Notebook",
+  "zpusob_uhrady": "transfer",
+  "uhrady": [
+   {
+    "datum": "2026-12-20",
+    "castka": 24200
+   }
+  ],
+  "dan_z_prijmu": true,
+  "prilohy": [],
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00"
+ },
+ "prijate/2026_12/DF20260002.json": {
+  "typ": "prijata",
+  "cislo": "DF20260002",
+  "verze": 1,
+  "externi_cislo": "FV-2026-78",
+  "vs": "202678",
+  "partner": {
+   "nazev": "Dodavatel vzorek a.s.",
+   "ulice": "Skladová 5",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "ico": "00000027",
+   "dic": "CZ00000027"
+  },
+  "datum_vystaveni": "2026-12-11",
+  "duzp": "2026-12-11",
+  "datum_uplatneni": "2026-12-31",
+  "splatnost": "2026-12-25",
+  "mena": "CZK",
+  "kurz": 1,
+  "kurz_mnozstvi": 1,
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "nazev": "Odborná kniha",
+    "cena": 1000,
+    "typ_ceny": "bez_dph",
+    "sazba": 12,
+    "cleneni": "40-41",
+    "zaklad": 1000,
+    "dph": 120,
+    "celkem": 1120,
+    "zaklad_czk": 1000,
+    "dph_czk": 120,
+    "celkem_czk": 1120
+   }
+  ],
+  "soucty": {
+   "zaklad": 1000,
+   "dph": 120,
+   "celkem": 1120,
+   "zaklad_czk": 1000,
+   "dph_czk": 120,
+   "celkem_czk": 1120
+  },
+  "popis": "Odborná kniha",
+  "zpusob_uhrady": "transfer",
+  "uhrady": [],
+  "dan_z_prijmu": true,
+  "prilohy": [],
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00"
+ },
+ "prijate/2026_12/DF20260003.json": {
+  "typ": "prijata",
+  "cislo": "DF20260003",
+  "verze": 1,
+  "externi_cislo": "INV-1001",
+  "vs": null,
+  "partner": {
+   "nazev": "Example Cloud Ltd",
+   "ulice": "Sample Street 6",
+   "mesto": "Dublin",
+   "psc": "",
+   "stat": "IE",
+   "ico": null,
+   "dic": "IE1234567X"
+  },
+  "datum_vystaveni": "2026-12-31",
+  "duzp": "2026-12-31",
+  "datum_uplatneni": "2026-12-31",
+  "splatnost": "2026-12-31",
+  "mena": "EUR",
+  "kurz": 24.5,
+  "kurz_mnozstvi": 1,
+  "polozky": [
+   {
+    "mnozstvi": 1,
+    "nazev": "Cloudové služby",
+    "cena": 100,
+    "typ_ceny": "zaklad",
+    "sazba": 21,
+    "cleneni": "05-06",
+    "zaklad": 100,
+    "dph": 0,
+    "celkem": 100,
+    "zaklad_czk": 2450,
+    "dph_czk": 0,
+    "celkem_czk": 2450
+   }
+  ],
+  "soucty": {
+   "zaklad": 100,
+   "dph": 0,
+   "celkem": 100,
+   "zaklad_czk": 2450,
+   "dph_czk": 0,
+   "celkem_czk": 2450
+  },
+  "popis": "Cloudové služby",
+  "zpusob_uhrady": "card",
+  "uhrady": [
+   {
+    "datum": "2026-12-31",
+    "castka": 100
+   }
+  ],
+  "dan_z_prijmu": true,
+  "prilohy": [],
+  "zdroj": "fakturace-web",
+  "vytvoreno": "2027-01-20T09:00:00"
+ },
+ "k_vystaveni/20279999.json": {
+  "format": "fakturace-navrh/1",
+  "id": "20279999",
+  "stav": "navrh",
+  "vytvoreno": "2027-01-15T10:00:00",
+  "zdroj": "zahradni-projekty",
+  "test": true,
+  "odberatel": {
+   "nazev": "Karel Zkušební",
+   "ulice": "Zahradní 7",
+   "mesto": "Vzorov",
+   "psc": "100 00",
+   "stat": "CZ",
+   "ico": "",
+   "dic": "",
+   "email": "karel.zkusebni@example.com"
+  },
+  "mena": "CZK",
+  "polozky": [
+   {
+    "nazev": "Vizualizace zahrady",
+    "mnozstvi": 1,
+    "jednotka": "ks",
+    "cena": 12000,
+    "typ_ceny": "s_dph",
+    "sazba": 21
+   },
+   {
+    "nazev": "Sleva 50 %",
+    "mnozstvi": 1,
+    "cena": -6000,
+    "typ_ceny": "s_dph",
+    "sazba": 21
+   }
+  ],
+  "celkem": 6000,
+  "uhrady": [
+   {
+    "datum": "2027-01-08",
+    "castka": 1000
+   },
+   {
+    "datum": "2027-01-15",
+    "castka": 5000
+   }
+  ],
+  "duzp": "2027-01-15",
+  "ucet": {
+   "cislo": "19-2000145399/0800",
+   "iban": ""
+  },
+  "objednavka": "20279999",
+  "popis": "Vizualizace zahrady 20279999",
+  "text": "Děkujeme za objednávku.",
+  "poznamka": "Klient platil dvakrát."
+ }
+}

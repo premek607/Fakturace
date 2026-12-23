@@ -3731,7 +3731,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.12.1';
+const VERZE = '2.12.2';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -3850,7 +3850,8 @@ const navrhPolozky = n => (Array.isArray(n.polozky) ? n.polozky : []).map(p => p
 const navrhUhrady = n => (Array.isArray(n.uhrady) ? n.uhrady : []).map(u => u || {});
 const navrhUhrazeno = n => r2(navrhUhrady(n).reduce((s, u) => s + (+u.castka || 0), 0));
 const navrhDatumPlatby = n => navrhUhrady(n).map(u => String(u.datum || '')).sort().pop() || '';
-const navrhLhuta = n => { const z = n.duzp || navrhDatumPlatby(n); return /^\d{4}-\d{2}-\d{2}$/.test(z) ? addDays(z, 15) : ''; };
+const navrhPrvniPlatba = n => navrhUhrady(n).map(u => String(u.datum || '')).filter(Boolean).sort()[0] || '';
+const navrhLhuta = n => { const z = [navrhPrvniPlatba(n), String(n.duzp || '')].filter(Boolean).sort()[0] || ''; return /^\d{4}-\d{2}-\d{2}$/.test(z) ? addDays(z, 15) : ''; };
 function navrhChyby(n) {
   const e = [], o = n.odberatel || {}, pol = navrhPolozky(n), mena = n.mena || 'CZK', dat = /^\d{4}-\d{2}-\d{2}$/;
   if (n.format !== NAVRH_FORMAT) e.push('neznámý formát návrhu');
@@ -3878,12 +3879,12 @@ function frontaKarta() {
     Tlačítko Vystavit otevře předvyplněnou fakturu – po kontrole ji ulož. Agent si pak vystavenou fakturu (PDF z Disku) převezme a pošle klientovi.</p>
   <div class="tw"><table><thead><tr><th>Zakázka</th><th>Odběratel</th><th class="hide-m">Zaplaceno</th><th class="r">Částka</th><th>Vystavit do</th><th></th></tr></thead><tbody>${list.map(n => {
     const e = navrhChyby(n), hot = navrhFaktura(n.id), lh = navrhLhuta(n), id = esc(n.id), castka = isFinite(+n.celkem) && n.celkem !== null && n.celkem !== '' ? +n.celkem : navrhUhrazeno(n);
-    return `<tr><td><b>${id}</b>${n.test ? ' <span class="tag warn">TEST</span>' : ''}</td><td>${esc((n.odberatel || {}).nazev)}${n.popis ? `<br><small class="muted">${esc(n.popis)}</small>` : ''}${e.length ? `<br><small style="color:var(--bad)">${esc(e.join('; '))}</small>` : ''}</td>
+    return `<tr><td><b>${id}</b>${n.test ? ' <span class="tag warn">TEST</span>' : ''}</td><td>${esc((n.odberatel || {}).nazev)}${n.popis ? `<br><small class="muted">${esc(n.popis)}</small>` : ''}${n.poznamka ? `<br><small><b>${esc(n.poznamka)}</b></small>` : ''}${e.length ? `<br><small style="color:var(--bad)">${esc(e.join('; '))}</small>` : ''}</td>
       <td class="hide-m nw">${fd(navrhDatumPlatby(n))}</td><td class="r nw">${kc(castka, n.mena)}</td><td class="nw">${lh ? `<span class="tag ${lh < t ? 'bad' : lh <= addDays(t, 3) ? 'warn' : ''}">${fd(lh)}</span>` : ''}</td>
       <td class="nw">${hot ? `<button class="sm" onclick="A.zNavrhu('${id}')">Dokončit (${esc(hot.cislo)})</button>` : `<button class="sm pri" onclick="A.zNavrhu('${id}')"${e.length ? ' disabled' : ''}>Vystavit</button>`} <button class="sm" onclick="A.navrhZamitnout('${id}')">Zamítnout</button></td></tr>`; }).join('')}</tbody></table></div><div id="ask"></div></div>`;
 }
 const navrhHint = () => F && F._navrh ? `<div class="card warn">Vystavení z návrhu <b>${esc(F._navrh)}</b>. Zkontroluj odběratele, položky a účet a fakturu ulož – přidělí se číslo, PDF se uloží na Disk a návrh se označí jako vystavený.
-  DUZP je den přijetí platby, úhrada se zapíše sama a faktura nebude mít QR kód k platbě.${F._ucet_chybi ? ` <b>Klient platil na účet ${esc(F._ucet_chybi)}, který v Nastavení není – přidej ho mezi další účty, ať je na faktuře správný účet.</b>` : ''}</div>` : '';
+  DUZP je den přijetí platby, úhrada se zapíše sama a faktura nebude mít QR kód k platbě.${F._ucet_chybi ? ` <b>Klient platil na účet ${esc(F._ucet_chybi)}, který v Nastavení není – přidej ho mezi další účty, ať je na faktuře správný účet.</b>` : ''}${F._poznamka ? ` <b>${esc(F._poznamka)}</b>` : ''}</div>` : '';
 A.zNavrhu = async (id, potvrzeno) => { try {
   const n = Store.files[navrhCesta(id)]; if (!n || n.id !== id) throw new Error('Návrh ' + id + ' nenalezen.');
   const hot = navrhFaktura(id);
@@ -3903,7 +3904,7 @@ A.zNavrhu = async (id, potvrzeno) => { try {
   F = blankVydana(); applyKontakt(F, nk.klic);
   Object.assign(F, {mena: n.mena || 'CZK', jazyk: L10N[n.jazyk] ? n.jazyk : 'cs', rezim: 'tuzemsko', datum_vystaveni: t, duzp: n.duzp || posl, splatnost: t, objednavka: String(n.objednavka || id), popis: String(n.popis || ''),
     zaplaceno: posl, items: navrhPolozky(n), _uhrady: navrhUhrady(n).map(u => ({datum: String(u.datum), castka: r2(+u.castka)})), _navrh: id,
-    _vs: digits(String(n.vs || n.objednavka || id)).slice(0, 10)});
+    _vs: digits(String(n.vs || n.objednavka || id)).slice(0, 10), _poznamka: String(n.poznamka || '')});
   if (n.text !== undefined && n.text !== null) F.text = String(n.text);
   F.ucet_klic = ucetKlic(F.mena, n.ucet) || ((uctyMeny(F.mena)[0] || {}).klic || '');
   F._ucet_chybi = n.ucet && (n.ucet.iban || n.ucet.cislo) && !ucetKlic(F.mena, n.ucet) ? popisUctu(n.ucet) : '';
@@ -3916,7 +3917,8 @@ A.navrhZamitnoutOk = async id => { const p = navrhCesta(id), n = Store.files[p],
 A.navrhSoubor = async file => { if (!file) return; try {
   const n = JSON.parse(await file.text());
   if (!n || typeof n !== 'object' || Array.isArray(n) || n.format !== NAVRH_FORMAT || !NAVRH_ID.test(String(n.id || ''))) throw new Error('Soubor není návrh faktury (' + NAVRH_FORMAT + ').');
-  const ex = Store.files[navrhCesta(n.id)]; if (ex && ex.stav !== 'navrh') throw new Error('Návrh ' + n.id + ' už je ' + (ex.stav === 'vystaveno' ? 'vystavený jako faktura ' + ex.cislo : 'zamítnutý') + '.');
+  const ex = Store.files[navrhCesta(n.id)]; if (ex && ex.stav === 'stazeno' && String(n.vytvoreno || '') <= String(ex.stazeno || '')) throw new Error('Návrh ' + n.id + ' vzal program, který ho připravil, zpět.');
+  if (ex && !['navrh', 'stazeno'].includes(ex.stav)) throw new Error('Návrh ' + n.id + ' už je ' + (ex.stav === 'vystaveno' ? 'vystavený jako faktura ' + ex.cislo : 'zamítnutý') + '.');
   await save(navrhCesta(n.id), Object.assign({}, n, {stav: 'navrh'})); toast('Návrh ' + n.id + ' načten.'); render();
 } catch (e) { toast(e instanceof SyntaxError ? 'Soubor není platný JSON.' : e.message, true); } };
 
@@ -4058,6 +4060,7 @@ A.ulozVydanou = async () => {
     const ucet = F.ucet_klic === '_puvodni' && F._ucet_puv ? F._ucet_puv : (uctyMeny(F.mena).find(u => u.klic === F.ucet_klic) || uctyMeny(F.mena)[0]);
     if (!ucet) throw new Error('V Nastavení chybí bankovní účet pro měnu ' + F.mena + '.');
     const old = F._old, all = Store.docs().filter(d => d.typ === 'vydana').map(d => d.cislo);
+    if (F._navrh && (Store.files[navrhCesta(F._navrh)] || {}).stav === 'stazeno') throw new Error('Návrh ' + F._navrh + ' byl mezitím vzat zpět, fakturu z něj nevystavuj.');
     if (F._navrh && navrhFaktura(F._navrh)) throw new Error('Návrh ' + F._navrh + ' už je vystavený jako faktura ' + navrhFaktura(F._navrh).cislo + '.');
     const cislo = F.mode === 'edit' ? old.cislo : (F.cislo || nextNumber(n.rady.vydane, F.datum_vystaveni, all));
     if (F.mode !== 'edit' && all.includes(cislo)) throw new Error('Číslo ' + cislo + ' už existuje.');

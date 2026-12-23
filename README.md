@@ -1,6 +1,6 @@
 # Fakturace
 
-Popis fungování souboru `index.html` (verze aplikace 2.12.1).
+Popis fungování souboru `index.html` (verze aplikace 2.12.2).
 
 ## Co to je
 
@@ -85,13 +85,13 @@ Po uložení faktury se PDF automaticky nahraje na Google Disk. Již uložené P
 Jiný program (například agent, který vyřizuje zakázky) může připravit návrh faktury. Fakturu ale vždy vystaví člověk ve Fakturaci jedním kliknutím; číslo faktury přiděluje jen Fakturace.
 
 - Návrh je soubor `data/k_vystaveni/<id>.json` na Google Disku. Program ho tam zapíše například přes synchronizovanou složku Google Drive pro počítače. Bez přístupu k Disku lze návrh načíst ze souboru tlačítkem **Načíst návrh faktury** ve Vydaných fakturách.
-- Návrhy ve stavu `navrh` jsou v sekci Vydané faktury v kartě **K vystavení** a mezi úkoly v Přehledu. U každého je lhůta pro vystavení: 15 dnů od DUZP.
+- Návrhy ve stavu `navrh` jsou v sekci Vydané faktury v kartě **K vystavení** a mezi úkoly v Přehledu. U každého je lhůta pro vystavení: 15 dnů od DUZP, u více plateb od první z nich.
 - Vystavit lze jen **plně uhrazený** návrh. Faktura se vystavuje až po zaplacení, DUZP je den přijetí platby.
 - **Vystavit** založí nebo aktualizuje kontakt odběratele podle návrhu a otevře předvyplněnou fakturu. Předvyplní se položky, DUZP, úhrady, číslo objednávky a účet, na který klient platil. Uložením se faktura vystaví a PDF se uloží do `Faktury vydané/<rok>/<číslo>.pdf`.
 - Do návrhu se pak zapíše `stav: "vystaveno"`, číslo faktury, rok a cesta k PDF. Faktura nese `navrh_id`. Podle něj aplikace pozná vystavený návrh, i kdyby se zápis stavu ztratil, a druhou fakturu ze stejného návrhu nevystaví.
 - **Zamítnout** zapíše `stav: "zamitnuto"` s důvodem.
 - Návrh označený `"test": true` pochází z testovacího provozu. Před vystavením si aplikace vyžádá potvrzení, protože v ostré evidenci by spotřeboval číslo faktury.
-- Program, který návrhy zapisuje, nesmí přepsat návrh ve stavu `vystaveno` ani `zamitnuto`.
+- Program, který návrhy zapisuje, nesmí přepsat návrh ve stavu `vystaveno` ani `zamitnuto`. Návrh ve stavu `navrh` smí vzít zpět zápisem `stav: "stazeno"` (například po zrušení zakázky). Z karty K vystavení tím zmizí a fakturu z něj vystavit nejde.
 
 Formát návrhu (hodnoty jsou jen ukázka):
 
@@ -122,6 +122,7 @@ Formát návrhu (hodnoty jsou jen ukázka):
 - `id` smí obsahovat jen písmena bez diakritiky, číslice, `-` a `_` a musí být shodné s názvem souboru.
 - `typ_ceny` je `s_dph` (cena včetně DPH) nebo `bez_dph`. Sazba je 21, 12 nebo 0.
 - Součet položek musí být shodný s `celkem` i se součtem `uhrady`. Datum úhrady nesmí být v budoucnosti.
+- `poznamka` (nepovinná) je upozornění pro toho, kdo fakturu vystavuje, například že klient platil vícekrát. Ukáže se v kartě K vystavení a nad formulářem, na fakturu se netiskne.
 - Účet se na faktuře vybere podle čísla účtu nebo IBAN v `ucet`. Když účet v Nastavení není, aplikace na to upozorní.
 - Variabilní symbol faktury je `vs` z návrhu (nepovinné pole), jinak číslice z `objednavka`. Je to symbol, se kterým klient platil, takže sekce Banka pozná jeho platbu jako už zapsanou a nenabízí ji k párování.
 

@@ -2791,7 +2791,8 @@ const Store = {
   kontakty() { return Object.keys(this.files).filter(p => p.startsWith('kontakty/')).map(p => this.files[p]).sort((a, b) => (a.nazev || '').localeCompare(b.nazev || '', 'cs')); },
   sablony() { return Object.keys(this.files).filter(p => p.startsWith('sablony/')).map(p => this.files[p]).sort((a, b) => (a.nazev || '').localeCompare(b.nazev || '', 'cs')); },
   /* balíček {cesta: obsah} uložený jako jeden soubor (např. import z iDokladu nahraný přímo na Disk) se rozbalí do paměti */
-  rozbal() { for (const p of Object.keys(this.files)) { const v = this.files[p]; if (!v || typeof v !== 'object' || Array.isArray(v) || p === 'firma.json' || p === 'nastaveni.json') continue;
+  /* do k_vystaveni zapisuje jiný program, jeho soubory proto nesmějí založit kontakt, šablonu ani položku ceníku */
+  rozbal() { for (const p of Object.keys(this.files)) { const v = this.files[p]; if (!v || typeof v !== 'object' || Array.isArray(v) || p === 'firma.json' || p === 'nastaveni.json' || p.startsWith('k_vystaveni/')) continue;
     const ks = Object.keys(v); if (ks.length && ks.every(k => /^(kontakty|sablony|cenik)\/[^/]+\.json$/.test(k))) for (const k of ks) if (!this.files[k]) this.files[k] = v[k]; } },
   docs() {
     const best = {};
@@ -3223,8 +3224,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = {Store, DP
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const fmt = (x, d = 2) => (+x || 0).toLocaleString('cs-CZ', {minimumFractionDigits: d, maximumFractionDigits: d});
-const kc = (x, cur) => fmt(x) + ' ' + (!cur || cur === 'CZK' ? 'Kč' : cur);
-const fd = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4) : '';
+/* měna i datum se vkládají do stránky přímo a mohou přijít z cizího souboru (návrh faktury, ISDOC, výpis), proto projde jen platný tvar */
+const kc = (x, cur) => fmt(x) + ' ' + (!cur || cur === 'CZK' ? 'Kč' : /^[A-Z]{3}$/.test(cur) ? cur : '?');
+const fd = s => { const m = String(s ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
 const today = () => iso(new Date());
 const MES = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
 
@@ -3283,6 +3285,11 @@ async function glist(q) {
   let out = [], pt = '';
   do { const j = await (await gfetch(API + '?q=' + encodeURIComponent(q + ' and trashed=false') + '&fields=nextPageToken,files(id,name,mimeType,modifiedTime)&pageSize=1000' + (pt ? '&pageToken=' + pt : ''))).json(); out.push(...j.files); pt = j.nextPageToken; } while (pt);
   return out;
+}
+/* poškozený, nedopsaný nebo obří soubor od jiného programu (k_vystaveni) se přeskočí a zkusí znovu příště; synchronizaci ostatních dat nezastaví */
+async function gjson(path, id) {
+  const r = await gfetch(`${API}/${id}?alt=media`); if (!path.startsWith('k_vystaveni/')) return r.json();
+  try { const t = await r.text(); if (t.length > 100000) throw new Error('soubor je příliš velký'); return JSON.parse(t); } catch (e) { console.warn('Návrh přeskočen', path, e.message); }
 }
 async function gmkdir(name, parent) { return (await (await gfetch(API + '?fields=id', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, mimeType: FOLDER, parents: parent ? [parent] : undefined})})).json()).id; }
 async function dataFolder() {
@@ -3347,7 +3354,7 @@ async function sync(znovu) {
     try { const a = await archFolder(); for (const y of await glist(`'${a}' in parents and mimeType='${FOLDER}'`)) { G.afold[y.name] = y.id; for (const f of await glist(`'${y.id}' in parents`)) if (f.name.endsWith('.pdf')) pdfs[y.name + '/' + f.name] = f.id; } G.pdf = pdfs; LS.set('fak_pdf', pdfs); } catch (e) { console.warn('Archiv PDF', e); }
     const old = G.ids; G.ids = Object.assign({}, remote);
     await pushDirty();
-    for (const p in remote) if (!old[p] || old[p].mtime !== remote[p].mtime || !(p in Store.files)) { if (G.ids[p].mtime === remote[p].mtime) Store.files[p] = await (await gfetch(`${API}/${remote[p].id}?alt=media`)).json(); }
+    for (const p in remote) if (!old[p] || old[p].mtime !== remote[p].mtime || !(p in Store.files)) { if (G.ids[p].mtime === remote[p].mtime) { const o = await gjson(p, remote[p].id); if (o !== undefined) Store.files[p] = o; } }
     for (const p of Object.keys(Store.files)) if (!G.ids[p]) delete Store.files[p];
     if (!znovu) { try { zmena = await uklidDisku(remote, stara, pdfs); } catch (e) { console.warn('Úklid Disku', e); } }
     G.last = new Date().toISOString(); LS.set('fak_last', G.last); persist();
@@ -3731,7 +3738,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.13.0';
+const VERZE = '2.13.1';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -3902,7 +3909,7 @@ A.zNavrhu = async (id, potvrzeno) => { try {
   if (!k || ['nazev', 'ulice', 'mesto', 'psc', 'stat', 'email', 'ico', 'dic'].some(x => String(k[x] || '') !== String(nk[x] || ''))) { await save(`kontakty/${nk.klic}.json`, nk); toast((k ? 'Kontakt aktualizován' : 'Kontakt založen') + ' podle návrhu: ' + nk.nazev); }
   const posl = navrhDatumPlatby(n), t = today();
   F = blankVydana(); applyKontakt(F, nk.klic);
-  Object.assign(F, {mena: n.mena || 'CZK', jazyk: L10N[n.jazyk] ? n.jazyk : 'cs', rezim: 'tuzemsko', datum_vystaveni: t, duzp: n.duzp || posl, splatnost: t, objednavka: String(n.objednavka || id), popis: String(n.popis || ''),
+  Object.assign(F, {mena: n.mena || 'CZK', jazyk: Object.keys(L10N).includes(n.jazyk) ? n.jazyk : 'cs', rezim: 'tuzemsko', datum_vystaveni: t, duzp: n.duzp || posl, splatnost: t, objednavka: String(n.objednavka || id), popis: String(n.popis || ''),
     zaplaceno: posl, znacka: !!znackaNast(), items: navrhPolozky(n), _uhrady: navrhUhrady(n).map(u => ({datum: String(u.datum), castka: r2(+u.castka)})), _navrh: id,
     _vs: digits(String(n.vs || n.objednavka || id)).slice(0, 10), _poznamka: String(n.poznamka || '')});
   if (n.text !== undefined && n.text !== null) F.text = String(n.text);

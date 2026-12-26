@@ -1,6 +1,6 @@
 # Fakturace
 
-Popis fungování souboru `index.html` (verze aplikace 2.13.0).
+Popis fungování souboru `index.html` (verze aplikace 2.13.1).
 
 ## Co to je
 

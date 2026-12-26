@@ -241,6 +241,28 @@ def faktura_z_navrhu(o: Okno):
         raise AssertionError("vystavený návrh zůstal v kartě K vystavení")
 
 
+def podvrzeny_navrh(o: Okno):
+    """Podvržené soubory ve frontě K vystavení: žádný cizí kód, falešný kontakt ani zastavená synchronizace"""
+    zle = '<img src=x onerror="window.__cizi=1">'
+    navrh = {"format": "fakturace-navrh/1", "stav": "navrh", "mena": zle, "celkem": 1, "popis": zle, "poznamka": zle, "vytvoreno": zle, "duzp": zle, "odberatel": {"nazev": zle, "email": zle},
+             "polozky": [{"nazev": zle, "sazba": zle, "cena": zle}], "uhrady": [{"datum": zle, "castka": 1}], "ucet": {"cislo": zle}, "vs": zle, "objednavka": zle}
+    podvrh = {"klic": "x');window.__cizi=1;//", "nazev": "Podvržený kontakt"}
+    o.s.evaluate("""([n, k]) => { Store.files['k_vystaveni/zly1.json'] = {...n, id: 'zly1'}; Store.files['k_vystaveni/zly2.json'] = {'kontakty/podvrh.json': k, 'sablony/podvrh.json': k};
+      Store.files['k_vystaveni/zly3.json'] = {id: 'zly3', stav: 'navrh', polozky: [null], uhrady: [null, 5], odberatel: 'x'}; }""", [navrh, podvrh])
+    for kam in ("prehled", "vydane", "kontakty", "sablony", "cenik"):
+        o.jdi(kam)
+        o.s.wait_for_timeout(150)
+        zkontroluj_text(o, kam)
+        if "Podvržený" in o.text():
+            raise AssertionError(f"soubor z k_vystaveni se objevil v sekci {kam}")
+    stejne("spuštěný cizí kód", o.s.evaluate("window.__cizi || 0"), 0)
+    o.jdi("vydane")
+    stejne("podvržený návrh jde vystavit", o.s.locator("tr", has_text="zly1").get_by_role("button", name="Vystavit").is_disabled(), True)
+    obsah = o.s.evaluate("""async () => { const puvodni = window.gfetch, out = []; try { for (const [p, t] of [['k_vystaveni/a.json', '{"id":'], ['k_vystaveni/b.json', '"' + 'x'.repeat(200000) + '"'], ['k_vystaveni/c.json', '{"id":"c"}']]) {
+      window.gfetch = async () => new Response(t); out.push(JSON.stringify(await gjson(p, 'x')) || 'přeskočeno'); } } finally { window.gfetch = puvodni; } return out; }""")
+    stejne("nedopsaný, obří a správný soubor z Disku", obsah, ["přeskočeno", "přeskočeno", '{"id":"c"}'])
+
+
 def banka(o: Okno):
     """Výpis z banky: spárování a zápis úhrad"""
     def nahraj():
@@ -343,7 +365,7 @@ def dobropis_a_storno(o: Okno):
     stejne("storno", o.doklad("202612003").get("storno"), True)
 
 
-ZKOUSKY = [(zaloha, 1280), (obrazovky, 1280), (obrazovky, 390), (prehled, 1280), (dph, 1280), (dan_z_prijmu, 1280), (nova_faktura, 1280), (faktura_z_navrhu, 1280), (znacka, 1280),
+ZKOUSKY = [(zaloha, 1280), (obrazovky, 1280), (obrazovky, 390), (prehled, 1280), (dph, 1280), (dan_z_prijmu, 1280), (nova_faktura, 1280), (faktura_z_navrhu, 1280), (podvrzeny_navrh, 1280), (znacka, 1280),
            (banka, 1280), (dobropis_a_storno, 1280)]
 
 

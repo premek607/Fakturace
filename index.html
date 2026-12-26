@@ -2768,6 +2768,7 @@ const DEF_NAST = {
   dan_prijmy: {pausal: 60, rucne: {}, zalohy_dan: {}, zalohy_soc: {}, zalohy_zdr: {}, zd8: {}},
   osoba: {titul: '', rodne_cislo: '', datum_narozeni: '', cssz_vs: '', cssz_ossz: '', nemocenske: '', zp_nazev: ''},
   banka: {proxy: ''},
+  agent: {slozka: ''},
   parametry: {},
 };
 
@@ -3231,7 +3232,7 @@ const Banka = (() => {
     for (const x of L) if (znam.has(String(x.tx.id))) x.hotovo = true;
     /* úhrada zapsaná ručně nebo převzatá z iDokladu (bez ID z banky): platba se stejným VS či číslem a částkou už je vyřízená; zápočet a opis platby ze zálohy samostatnou platbou nejsou */
     for (const x of volne()) for (const d of platne) { if (x.hotovo || smer(d) !== x.smer || (d.mena || 'CZK') !== x.tx.mena || !(podleVs(x, d) || podleCisla(x, d))) continue;
-      const i = (d.uhrady || []).findIndex((u, i) => !u.banka_id && !u.zapocet && !u.ze_zalohy && Math.abs(Math.abs(+u.castka || 0) - x.castka) < 0.005 && !rucni.has(d.typ + d.cislo + '#' + i)); if (i >= 0) { x.hotovo = true; rucni.add(d.typ + d.cislo + '#' + i); } }
+      const i = (d.uhrady || []).findIndex((u, i) => !u.banka_id && !u.zapocet && !u.ze_zalohy && Math.abs(Math.abs(+u.castka || 0) - x.castka) < 0.005 && !rucni.has(d.typ + d.cislo + '#' + i)); if (i >= 0) { x.hotovo = true; x.uz = {doc: d, i}; rucni.add(d.typ + d.cislo + '#' + i); } }
     for (const x of volne()) prirad(x, kand(x).find(d => podleVs(x, d)), 'vs');
     for (const x of volne()) prirad(x, kand(x).find(d => podleCisla(x, d)), 'cislo');
     for (const x of volne()) {
@@ -3239,8 +3240,8 @@ const Banka = (() => {
       const jmeno = stejne.filter(d => { const a = klic((d.partner || {}).nazev).slice(0, 8), b = klic(x.tx.nazev + ' ' + x.tx.ident + ' ' + x.tx.zprava); return a.length >= 4 && b.includes(a); });
       if (jmeno.length === 1) prirad(x, jmeno[0], 'castka+nazev'); else if (stejne.length === 1) prirad(x, stejne[0], 'castka');
     }
-    return L.map(({tx, doc, jak, hotovo, castka}) => {
-      if (hotovo) return {tx, stav: 'hotovo'};
+    return L.map(({tx, doc, jak, hotovo, uz, castka}) => {
+      if (hotovo) return uz ? {tx, stav: 'hotovo', uz} : {tx, stav: 'hotovo'};
       if (!doc) return {tx, stav: 'nenalezeno'};
       const menaOk = (doc.mena || 'CZK') === tx.mena, rozdil = menaOk ? r2(castka - chybi(doc)) : null;
       return {tx, doc, jak, stav: 'navrh', jiste: (jak === 'vs' || jak === 'cislo') && menaOk && Math.abs(rozdil) < 0.005, rozdil, menaOk};
@@ -3315,13 +3316,13 @@ async function gfetch(url, opt = {}) {
 }
 async function glist(q) {
   let out = [], pt = '';
-  do { const j = await (await gfetch(API + '?q=' + encodeURIComponent(q + ' and trashed=false') + '&fields=nextPageToken,files(id,name,mimeType,modifiedTime)&pageSize=1000' + (pt ? '&pageToken=' + pt : ''))).json(); out.push(...j.files); pt = j.nextPageToken; } while (pt);
+  do { const j = await (await gfetch(API + '?q=' + encodeURIComponent(q + ' and trashed=false') + '&fields=nextPageToken,files(id,name,mimeType,modifiedTime,size)&pageSize=1000' + (pt ? '&pageToken=' + pt : ''))).json(); out.push(...j.files); pt = j.nextPageToken; } while (pt);
   return out;
 }
-/* poškozený, nedopsaný nebo obří soubor od jiného programu (k_vystaveni) se přeskočí a zkusí znovu příště; synchronizaci ostatních dat nezastaví */
+/* poškozený, nedopsaný nebo obří soubor od jiného programu (k_vystaveni, doklady agenta) se přeskočí a zkusí znovu příště; synchronizaci ostatních dat nezastaví */
 async function gjson(path, id) {
-  const r = await gfetch(`${API}/${id}?alt=media`); if (!path.startsWith('k_vystaveni/')) return r.json();
-  try { const t = await r.text(); if (t.length > 100000) throw new Error('soubor je příliš velký'); return JSON.parse(t); } catch (e) { console.warn('Návrh přeskočen', path, e.message); }
+  const r = await gfetch(`${API}/${id}?alt=media`); if (!/^(k_vystaveni|agent)\//.test(path)) return r.json();
+  try { const t = await r.text(); if (t.length > 100000) throw new Error('soubor je příliš velký'); return JSON.parse(t); } catch (e) { console.warn('Soubor přeskočen', path, e.message); }
 }
 async function gmkdir(name, parent) { return (await (await gfetch(API + '?fields=id', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name, mimeType: FOLDER, parents: parent ? [parent] : undefined})})).json()).id; }
 async function dataFolder() {
@@ -3388,7 +3389,8 @@ async function sync(znovu) {
     await pushDirty();
     for (const p in remote) if (!old[p] || old[p].mtime !== remote[p].mtime || !(p in Store.files)) { if (G.ids[p].mtime === remote[p].mtime) { const o = await gjson(p, remote[p].id); if (o !== undefined) Store.files[p] = o; } }
     for (const p of Object.keys(Store.files)) if (!G.ids[p]) delete Store.files[p];
-    if (!znovu) { try { zmena = await uklidDisku(remote, stara, pdfs); } catch (e) { console.warn('Úklid Disku', e); } }
+    if (!znovu) { try { zmena = await uklidDisku(remote, stara, pdfs); } catch (e) { console.warn('Úklid Disku', e); }
+      if (await agentNacti()) await pushDirty(); }
     G.last = new Date().toISOString(); LS.set('fak_last', G.last); persist();
   } finally { G.busy = false; status(); }
   if (zmena) return sync(true);
@@ -3696,7 +3698,7 @@ V.dph = () => {
     const row = (t, a, b) => (a || b) ? `<tr><td>${t}</td><td class="r">${fmt(a, 0)}</td><td class="r">${b === null ? '' : fmt(b, 0)}</td></tr>` : '';
     const spd = Z.dano_da && n.fu.iban ? `SPD*1.0*ACC:${n.fu.iban.replace(/\s/g, '')}+${n.fu.bic}*AM:${Z.dano_da}.00*CC:CZK*MSG:${n.fu.zprava}*X-VS:${n.fu.vs}` : '';
     const bezDokladu = Store.zalohy().flatMap(z => zalohaInfo(z).bez.filter(u => u.datum.slice(0, 7) === dphMonth.replace('_', '-')).map(u => `Platba ${kc(u.castka, z.mena)} z ${fd(u.datum)} k zálohové faktuře ${z.cislo} nemá daňový doklad. DPH z ní patří do tohoto měsíce a v podání zatím chybí.`));
-    body = epoW + `${r.warnings.concat(bezDokladu).map(w => `<div class="card warn">${esc(w)}</div>`).join('')}
+    body = epoW + `${r.warnings.concat(bezDokladu, agentVPodani(dphMonth.replace('_', '-'))).map(w => `<div class="card warn">${esc(w)}</div>`).join('')}
     <div class="cards"><div class="card stat"><span>Daň na výstupu (ř. 62)</span><b>${kc(Z.dan_zocelk)}</b></div><div class="card stat"><span>Odpočet (ř. 63)</span><b>${kc(Z.odp_zocelk)}</b></div>
     <div class="card stat"><span>${Z.dano_no ? 'Nadměrný odpočet (ř. 65)' : 'Vlastní daň (ř. 64)'}</span><b>${kc(Z.dano_no || Z.dano_da)}</b><small>splatnost ${due}</small></div></div>
     <div class="row">${Object.keys(r.files).map(fn => `<button class="pri" onclick="A.dphXml('${fn}')">Stáhnout ${fn.split('-')[0] === 'DPHDP3' ? 'přiznání' : fn.split('-')[0] === 'DPHKH1' ? 'kontrolní hlášení' : 'souhrnné hlášení'} (XML)</button>`).join('')}</div>
@@ -3773,7 +3775,7 @@ A.exportAll = () => download('fakturace-zaloha-' + today() + '.json', JSON.strin
 A.importAll = async file => { if (!file) return; try { const j = JSON.parse(await file.text()); if (!j || typeof j !== 'object' || Array.isArray(j)) throw 0; for (const p in j) { Store.files[p] = j[p]; if (!dirty.includes(p)) dirty.push(p); } persist(); toast('Záloha načtena (' + Object.keys(j).length + ' souborů).'); render(); } catch (e) { toast('Soubor není platná záloha.', true); } };
 
 /* ====== Fakturace v2 – rozhraní: navigace, seznamy, faktury (cs/en/de), úhrady, kontakty, ceník ====== */
-const VERZE = '2.14.0';
+const VERZE = '2.15.0';
 const IC = {
   prehled: '<path d="M3 12 12 4l9 8"/><path d="M5 10v10h14V10"/>', vydane: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>', zalohy: '<path d="M6 3h9l4 4v14H6z"/><circle cx="12.500" cy="14" r="3.500"/><path d="M12.500 12.500V14l1 1M9 7h3"/>',
   prijate: '<path d="M4 14v6h16v-6"/><path d="M12 3v11m0 0-4-4m4 4 4-4"/>', banka: '<path d="M3 10 12 4l9 6"/><path d="M5 10v8m4.700-8v8m4.600-8v8M19 10v8M3 20h18"/>',
@@ -3846,18 +3848,20 @@ const odpoctyF = () => F && F.k_zaloze && F.druh === 'faktura' ? odpoctyZalohy(F
 async function zrusZapocet(d) {
   for (const c of new Set((d.uhrady || []).map(u => u.zapocet).filter(Boolean))) { const p = Store.get(c, 'vydana'); if (p && (p.uhrady || []).some(u => u.zapocet === d.cislo)) await novaVerze(p, {uhrady: p.uhrady.filter(u => u.zapocet !== d.cislo)}); }
 }
+/* konečná faktura, na které je daňový doklad k platbě odečtený */
+const vyuctovaniPlatby = c => vydanePlatne().find(x => x.polozky.some(p => p.odpocet === c));
 /* proč doklad zatím nejde stornovat; prázdné = jde to */
 function brzdaStorna(d) {
   if (d.typ === 'prijata') return '';
   if (d.typ === 'zaloha') { const i = zalohaInfo(d); return i.vse.length ? `Ze zálohové faktury už vznikl doklad ${i.vse[0].cislo}. Nejdřív vyřeš ten.` : (d.uhrady || []).length ? 'Zálohová faktura má zapsanou platbu. Když jsi peníze vrátil, zruš nejdřív úhrady.' : ''; }
   const o = opravyK(d.cislo); if (o.length) return `K dokladu je vystavený dobropis ${o[0].cislo}. Storno by cenu snížilo dvakrát, nejdřív stornuj dobropis.`;
-  const dd = d.druh === 'platba' ? d : d.druh === 'dobropis' ? Store.get(d.k_dokladu, 'vydana') : null, zal = dd && dd.druh === 'platba' && Store.get(dd.k_zaloze, 'zaloha'), fin = zal && zalohaInfo(zal).fin;
+  const dd = d.druh === 'platba' ? d : d.druh === 'dobropis' ? Store.get(d.k_dokladu, 'vydana') : null, zal = dd && dd.druh === 'platba' && Store.get(dd.k_zaloze, 'zaloha'), fin = (zal && zalohaInfo(zal).fin) || (d.druh === 'platba' && vyuctovaniPlatby(d.cislo));
   return fin ? `Záloha je už odečtená na konečné faktuře ${fin.cislo}. Nejdřív stornuj tu.` : '';
 }
 /* odkazy na související doklady */
 function vazby(d) {
   const o = x => `${DRUHY[druhD(x)].toLowerCase()} <a href="#" onclick="go('${x.typ}','${esc(x.cislo)}');return false">${esc(x.cislo)}</a>`, r = [];
-  if (d.typ === 'zaloha') r.push(...zalohaInfo(d).vse); else r.push(d.k_zaloze && Store.get(d.k_zaloze, 'zaloha'), d.k_dokladu && Store.get(d.k_dokladu, d.typ), ...(d.typ === 'vydana' ? opravyK(d.cislo) : []));
+  if (d.typ === 'zaloha') r.push(...zalohaInfo(d).vse); else r.push(d.k_zaloze && Store.get(d.k_zaloze, 'zaloha'), d.k_dokladu && Store.get(d.k_dokladu, d.typ), ...(d.typ === 'vydana' ? [d.druh === 'platba' && !d.k_zaloze && vyuctovaniPlatby(d.cislo), ...odAgenta(d) ? [...new Set(d.polozky.map(p => p.odpocet).filter(Boolean))].map(c => Store.get(c, 'vydana')) : [], ...opravyK(d.cislo)] : []));
   return r.some(Boolean) ? `<p class="muted">Souvisí: ${r.filter(Boolean).map(o).join(', ')}</p>` : '';
 }
 function stavKod(d) {
@@ -3872,7 +3876,7 @@ function stavTag(d) { const k = stavKod(d), dr = {dobropis: 'dobropis', platba: 
     vyuctovano: '<span class="tag ok">vyúčtováno</span>', bez_dokladu: '<span class="tag bad">zaplaceno, chybí doklad</span>', k_vyuctovani: '<span class="tag blue">k vyúčtování</span>', castecne: '<span class="tag warn">částečně</span>', po: '<span class="tag bad">po splatnosti</span>', neuhrazeno: '<span class="tag">neuhrazeno</span>'}[k]; }
 const flt = {vydane: {q: '', rok: '', stav: ''}, zalohy: {q: '', rok: '', stav: ''}, prijate: {q: '', rok: '', stav: ''}, kontakty: {q: '', druh: ''}}, FLT = {vydana: 'vydane', zaloha: 'zalohy', prijata: 'prijate'};
 /* kromě stavu jde filtrovat i podle druhu dokladu (druh:dobropis) a u záloh podle toho, co čeká na vyřízení */
-const stavSedi = (d, s) => !s || (s.startsWith('druh:') ? d.druh === s.slice(5) : s === 'otevrene' ? OTEVRENE.includes(stavKod(d)) : s === 'vyridit' ? ['bez_dokladu', 'k_vyuctovani'].includes(stavKod(d)) : stavKod(d) === s);
+const stavSedi = (d, s) => !s || (s.startsWith('druh:') ? d.druh === s.slice(5) : s === 'agent' ? odAgenta(d) : s === 'otevrene' ? OTEVRENE.includes(stavKod(d)) : s === 'vyridit' ? ['bez_dokladu', 'k_vyuctovani'].includes(stavKod(d)) : stavKod(d) === s);
 const hled = s => bezDia(String(s ?? '')).toLowerCase();
 function filtruj(typ) {
   const f = flt[FLT[typ]], q = hled(f.q), dk = typ === 'prijata' ? 'datum_uplatneni' : 'datum_vystaveni';
@@ -3891,18 +3895,18 @@ A.csv = typ => { const rows = [['Číslo', 'Partner', 'IČO', 'DIČ', 'Vystaveno
   for (const d of filtruj(typ)) { const p = d.partner || {}, S = d.soucty || {}; rows.push([d.cislo, p.nazev, p.ico, p.dic, d.datum_vystaveni, d.duzp, d.splatnost, d.mena || 'CZK', S.zaklad, S.dph, S.celkem, S.celkem_czk, stavKod(d), (d.uhrady || []).map(u => u.datum).join(' '), d.popis, typ === 'prijata' ? 'Přijatý doklad' : DRUHY[druhD(d)]]); }
   csvSoubor(FLT[typ], rows); };
 const csvSoubor = (nazev, rows) => {
-  download(`${nazev}-${today()}.csv`, '﻿' + rows.map(r => r.map(c => { const s = typeof c === 'number' ? String(c).replace('.', ',') : String(c ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\r\n'), 'text/csv'); };
+  download(`${nazev}-${today()}.csv`, '﻿' + rows.map(r => r.map(c => { const s = typeof c === 'number' ? String(c).replace('.', ',') : String(c ?? '').replace(/^[=+@\t\r-]/, "'$&"); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\r\n'), 'text/csv'); };
 
 function tabVydane(list, foot) {
   if (!list.length) return '<div class="card muted">Žádné doklady.</div>';
   const sumZ = list.filter(d => !d.storno).reduce((s, d) => s + (+d.soucty.zaklad_czk || 0), 0), sumC = list.filter(d => !d.storno).reduce((s, d) => s + (+d.soucty.celkem_czk || 0), 0);
   return `<div class="card flat"><div class="tw"><table><thead><tr><th>Číslo</th><th>Odběratel</th><th class="hide-m">Vystaveno</th><th class="hide-m">Splatnost</th><th class="r">Celkem</th><th>Stav</th></tr></thead><tbody>${list.map(d =>
-    `<tr class="clk" onclick="go('${d.typ}','${esc(d.cislo)}')"><td><b>${esc(d.cislo)}</b></td><td>${esc((d.partner || {}).nazev)}${d.popis && d.popis !== (d.partner || {}).nazev ? `<br><small class="muted">${esc(d.popis)}</small>` : ''}</td><td class="hide-m nw">${fd(d.datum_vystaveni)}</td><td class="nw hide-m">${fd(d.splatnost)}</td><td class="r">${kc(d.soucty.celkem, d.mena)}</td><td>${stavTag(d)}</td></tr>`).join('')}</tbody>
+    `<tr class="clk" onclick="go('${d.typ}','${esc(d.cislo)}')"><td><b>${esc(d.cislo)}</b>${odAgenta(d) ? `<br><small class="muted">agent</small>${d.test ? ' <span class="tag warn">TEST</span>' : ''}` : ''}</td><td>${esc((d.partner || {}).nazev)}${d.popis && d.popis !== (d.partner || {}).nazev ? `<br><small class="muted">${esc(d.popis)}</small>` : ''}</td><td class="hide-m nw">${fd(d.datum_vystaveni)}</td><td class="nw hide-m">${fd(d.splatnost)}</td><td class="r">${kc(d.soucty.celkem, d.mena)}</td><td>${stavTag(d)}</td></tr>`).join('')}</tbody>
     ${foot ? `<tfoot><tr><td colspan="2">${list.length} dokladů · bez DPH ${kc(sumZ)}</td><td class="hide-m"></td><td class="hide-m"></td><td class="r">${kc(sumC)}</td><td></td></tr></tfoot>` : ''}</table></div></div>`;
 }
 V.vydane = () => { const sab = Store.sablony();
   return `<div class="hd"><h1>Vydané faktury</h1><label class="btn hide-m" title="Návrh faktury uložený agentem do souboru (když nemá přístup ke složce na Disku)">Načíst návrh faktury<input type="file" accept=".json,application/json" hidden onchange="A.navrhSoubor(this.files[0])"></label>${sab.length ? `<select style="width:auto" onchange="if(this.value){A.zeSablony(this.value)}"><option value="">Ze šablony…</option>${sab.map(s => `<option value="${esc(s.id)}">${esc(s.nazev)}</option>`).join('')}</select>` : ''}<button class="pri only-m" onclick="A.novaVydana()">+ Nová faktura</button></div>
-  ${frontaKarta()}${filtrBar('vydane', 'vydana', [['', 'Všechny stavy'], ['otevrene', 'Neuhrazené'], ['po', 'Po splatnosti'], ['uhrazeno', 'Uhrazené'], ['k_vraceni', 'K vrácení odběrateli'], ['druh:dobropis', 'Dobropisy'], ['druh:platba', 'Doklady k platbě'], ['storno', 'Stornované']])}<div id="list">${tabVydane(filtruj('vydana'), true)}</div>`; };
+  ${frontaKarta()}${agentKarta()}${filtrBar('vydane', 'vydana', [['', 'Všechny stavy'], ['otevrene', 'Neuhrazené'], ['po', 'Po splatnosti'], ['uhrazeno', 'Uhrazené'], ['k_vraceni', 'K vrácení odběrateli'], ['druh:dobropis', 'Dobropisy'], ['druh:platba', 'Doklady k platbě'], ['agent', 'Od agenta'], ['storno', 'Stornované']])}<div id="list">${tabVydane(filtruj('vydana'), true)}</div>`; };
 V.zalohy = () => `<div class="hd"><h1>Zálohové faktury</h1><button class="pri" onclick="A.novaZaloha()">+ Nová zálohová faktura</button></div>
   <p class="muted">Zálohová faktura (proforma) je výzva k platbě předem, ne daňový doklad. Do DPH ani do příjmů se nepočítá. Po zaplacení z ní vystavíš fakturu, nebo daňový doklad k platbě a po dokončení práce konečnou fakturu se zálohou odečtenou.</p>
   ${filtrBar('zalohy', 'zaloha', [['', 'Všechny stavy'], ['otevrene', 'Neuhrazené'], ['po', 'Po splatnosti'], ['vyridit', 'Zaplacené, nevyúčtované'], ['vyuctovano', 'Vyúčtované'], ['storno', 'Stornované']])}<div id="list">${tabVydane(filtruj('zaloha'), true)}</div>`;
@@ -4041,6 +4045,152 @@ A.navrhSoubor = async file => { if (!file) return; try {
   await save(navrhCesta(n.id), Object.assign({}, n, {stav: 'navrh'})); toast('Návrh ' + n.id + ' načten.'); render();
 } catch (e) { toast(e instanceof SyntaxError ? 'Soubor není platný JSON.' : e.message, true); } };
 
+/* ---------- doklady agenta: agent zahradních projektů vystavuje doklady sám ve vlastní číselné řadě a ukládá je do své složky na Disku, kterou máme nasdílenou
+   jen ke čtení. Aplikace z ní čte jen soubory <id>.json: nevěří jim, nic z nich nespouští a do složky nezapisuje. Doklad, který projde kontrolou, se zapíše mezi
+   vydané; ostatní čekají v kartě Doklady agenta i s důvodem. ---------- */
+const AGENT_FORMAT = 'fakturace-doklad/1', AGENT_ID = /^\d[A-Za-z0-9_-]{0,39}$/, AGENT_CISLO = /^([A-Z]{1,5}\d\d)(\d{4,8})$/, AGENT_MAX = 20000, AGENT_NAJEDNOU = 300;
+/* mt = id → čas změny přečteného souboru, ceka = id → obsah souboru, který v evidenci není, jine = id dokladů, jejichž soubor se od zapsaného dokladu liší */
+const AG = Object.assign({mt: {}, ceka: {}, jine: {}, chyba: ''}, LS.get('fak_agent', {}));
+const odAgenta = d => d.zdroj === 'agent', agentSlozka = () => Store.nast().agent.slozka;
+const denOk = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(pdate(s)) === s;
+const agentRadky = n => n.radky.map(x => Object.assign({nazev: String(x.nazev || '').trim(), mnozstvi: +x.mnozstvi, jednotka: String(x.jednotka || ''), cena: +x.cena, typ_ceny: x.typ_ceny === 's_dph' ? 's_dph' : 'bez_dph', sazba: x.sazba,
+  zaklad: +x.zaklad, dph: +x.dph, celkem: +x.celkem}, x.odpocet ? {odpocet: String(x.odpocet)} : {}));
+const agentSoucty = radky => calcItems(radky.map(x => Object.assign({_pevne: true}, x)), 21, '01-02', 1);
+/* proč doklad nejde zapsat; prázdné = v pořádku. Zkušební doklad chyba není, jen se nezapíše sám. */
+function agentChyby(n, id) {
+  if (!n || typeof n !== 'object' || n.format !== AGENT_FORMAT || n.id !== id || !Array.isArray(n.radky) || !n.radky.length || n.radky.length > 200 || !n.radky.every(x => x && typeof x === 'object')) return ['soubor je poškozený, nebo to není doklad agenta'];
+  const e = [], f = Store.firma(), rady = Store.nast().rady, o = Object(n.odberatel), dod = Object(n.dodavatel), t = k => String(n[k] ?? ''), cislo = t('cislo'), vyst = t('datum_vystaveni'), duzp = t('duzp'), dob = n.druh === 'dobropis';
+  const lisi = (a, b, o = 0.005) => !(Math.abs(a - b) <= o), R = agentRadky(n), S = agentSoucty(R)[1], znovu = calcItems(R, 21, '01-02', 1)[0], us = (Array.isArray(n.uhrady) ? n.uhrady : []).map(Object), zapl = r2(us.reduce((s, u) => s + +u.castka, 0));
+  if (n.stav !== 'vystaveno' || n.vystavil !== 'agent' || !['faktura', 'platba', 'vyuctovani', 'dobropis'].includes(n.druh)) e.push('neznámý druh dokladu');
+  if (!digits(f.ico) || digits(dod.ico) !== digits(f.ico) || nUc(dod.dic) !== nUc(f.dic)) e.push('IČO nebo DIČ dodavatele je jiné než v Nastavení → Firma');
+  if (['nazev', 'ulice', 'mesto'].some(k => !String(o[k] || '').trim())) e.push('chybí jméno nebo adresa odběratele');
+  if (!denOk(vyst) || vyst > today() || !denOk(duzp) || duzp > vyst || !denOk(t('splatnost')) || t('splatnost') < vyst) e.push('chybné datum');
+  else if (!AGENT_CISLO.test(cislo) || [rady.vydane, rady.zalohy].some(r => nextNumber(r, vyst, [cislo]) !== nextNumber(r, vyst, []))) e.push('číslo dokladu nepatří do řady agenta');
+  if (Store.docs().some(d => d.typ === 'vydana' && d.cislo === cislo) || Store.get(cislo, 'zaloha')) e.push('doklad s tímto číslem už v evidenci je');
+  if ((n.mena || 'CZK') !== 'CZK') e.push('jiná měna než koruna');
+  if (n.ucet && (n.ucet.cislo || n.ucet.iban) && !ucetKlic('CZK', n.ucet)) e.push(`účet ${popisUctu(n.ucet)} v Nastavení → Firma není. Je-li tvůj, přidej ho mezi další účty`);
+  /* částky: každý řádek se přepočítá (haléřové zaokrouhlení agenta smí zůstat) a součty musí sedět přesně */
+  if (R.some(x => !x.nazev)) e.push('chybí název položky');
+  if (R.some(x => !SAZBY.includes(x.sazba))) e.push('neplatná sazba DPH');
+  if (R.some((x, i) => lisi(x.zaklad + x.dph, x.celkem) || (!x.odpocet && (lisi(x.zaklad, znovu[i].zaklad, 0.02) || lisi(x.dph, znovu[i].dph, 0.02)))) || ['zaklad', 'dph', 'celkem'].some(k => lisi(S[k], +Object(n.soucty)[k])) || lisi(S.celkem, +n.celkem)) e.push('částky na dokladu nesouhlasí');
+  if (us.some(u => !denOk(String(u.datum)) || String(u.datum) > vyst || !(+u.castka > 0))) e.push('chybně zapsaná platba');
+  const odp = R.filter(x => x.odpocet);
+  if (dob) {
+    const k = Store.get(t('k_dokladu'), 'vydana');
+    if (!k || k.storno || k.druh === 'dobropis') e.push(`opravovaný doklad ${t('k_dokladu')} v evidenci není`); else if (-S.celkem > zbyvaOpravit(k) + 0.004) e.push('snižuje cenu víc, než na kolik původní doklad zní');
+    if (!t('duvod').trim()) e.push('chybí důvod opravy'); if (!(S.celkem < 0) || odp.length || R.some(x => x.celkem > 0) || zapl > -S.celkem + 0.004) e.push('dobropis má chybné částky');
+  } else if (n.druh === 'vyuctovani') {
+    const cisla = [...new Set(odp.map(x => x.odpocet))], za = (l, s, k) => l.reduce((x, p) => x + (+p.sazba === s ? +p[k] : 0), 0);
+    if (S.zaklad || S.dph || us.length || !cisla.length || cisla.some(c => { const p = Store.get(c, 'vydana'); return !p || p.storno || p.druh !== 'platba' || vyuctovaniPlatby(c) || SAZBY.some(s => ['zaklad', 'dph'].some(k => lisi(za(p.polozky, s, k), -za(odp.filter(x => x.odpocet === c), s, k)))); })) e.push('vyúčtování nesouhlasí s dokladem k platbě');
+  } else {
+    if (!(S.celkem > 0) || odp.length || R.some(x => x.celkem < 0)) e.push('částka není kladná');
+    if (us.length || n.druh === 'platba' ? lisi(zapl, S.celkem) || duzp !== us.map(u => String(u.datum)).sort().pop() : !(Number.isInteger(n.splatnost_dni) && n.splatnost_dni >= 1 && n.splatnost_dni <= 90)) e.push('platba nesouhlasí s dokladem');
+  }
+  return e;
+}
+function agentDoklad(n, mtime) {
+  const o = n.odberatel, s = (x, k) => String(x[k] ?? '').trim(), dob = n.druh === 'dobropis', ico = digits(o.ico), stat = nUc(o.stat) || 'CZ', [polozky, soucty] = agentSoucty(agentRadky(n)), ucty = uctyMeny('CZK');
+  const d = {typ: 'vydana', cislo: n.cislo, verze: 1, vs: digits(n.vs || n.cislo).slice(0, 10),
+    partner: {nazev: s(o, 'nazev'), ulice: s(o, 'ulice'), mesto: s(o, 'mesto'), psc: s(o, 'psc'), stat, stat_nazev: STATY[stat] ? statNazev(stat, 'cs') : stat, ico: ico.length === 8 ? ico : null, dic: nUc(o.dic) || null, email: s(o, 'email') || null},
+    datum_vystaveni: s(n, 'datum_vystaveni'), duzp: s(n, 'duzp'), datum_uplatneni: s(n, dob ? 'datum_vystaveni' : 'duzp'), splatnost: s(n, 'splatnost'), mena: 'CZK', kurz: 1, kurz_mnozstvi: 1, rezim: 'tuzemsko', jazyk: 'cs',
+    polozky, soucty, ucet: ucetNaDoklad(ucty.find(u => u.klic === ucetKlic('CZK', n.ucet)) || ucty[0] || {}), ucet_klic: ucetKlic('CZK', n.ucet) || (ucty[0] || {}).klic || null, text: s(n, 'text'), text_rezim: null,
+    objednavka: s(n, 'objednavka') || null, popis: s(n, 'popis') || s(o, 'nazev'), uhrady: (Array.isArray(n.uhrady) ? n.uhrady : []).map(u => ({datum: String(u.datum), castka: (dob ? -1 : 1) * r2(+u.castka), zdroj: 'agent'})), dan_z_prijmu: true,
+    zdroj: 'agent', navrh_id: n.id, agent_mtime: mtime || '', vytvoreno: new Date().toISOString().slice(0, 19)};
+  if (dob) Object.assign(d, {druh: 'dobropis', k_dokladu: s(n, 'k_dokladu'), duvod: s(n, 'duvod')});
+  if (n.druh === 'platba') d.druh = 'platba';
+  if (!dob && d.uhrady.length) d.uhrazeno_pri_vystaveni = d.duzp;
+  if (denOk(s(n, 'den_plneni')) && s(n, 'den_plneni') !== d.duzp) d.den_plneni = s(n, 'den_plneni');
+  if (s(n, 'znacka')) d.znacka = {nazev: s(n, 'znacka'), email: s(n, 'email'), telefon: s(n, 'telefon')};
+  if (n.test) d.test = true;
+  const q = payQr(d, Store.firma()); d.qr = q && q.typ === 'spayd' ? q.text : null;
+  return d;
+}
+const agentStejny = (d, n) => { const k = x => JSON.stringify([x.cislo, x.druh, x.datum_vystaveni, x.duzp, x.splatnost, x.partner, x.k_dokladu, x.duvod, x.polozky.map(p => [p.nazev, p.sazba, p.zaklad, p.dph])]); try { return k(d) === k(agentDoklad(n)); } catch (e) { return false; } };
+/* kontakt se jen založí, když chybí; existující se podle cizího souboru nemění */
+function agentKontakt(d) {
+  const p = d.partner, klic = p.ico || 'agent-' + d.navrh_id;
+  if ((p.ico && Store.kontakt(p.ico)) || (!p.ico && Store.kontakty().some(c => hled(c.nazev) === hled(p.nazev) && hled(c.email) === hled(p.email))) || Store.files[`kontakty/${klic}.json`]) return;
+  doFronty(`kontakty/${klic}.json`, Object.assign({}, p, {klic, ico: p.ico || '', dic: p.dic || '', email: p.email || '', rezim: 'tuzemsko', mena: 'CZK', jazyk: 'cs', splatnost_dni: Store.nast().faktura.splatnost_dni, aliasy: [], iban: ''}));
+}
+const doFronty = (p, o) => { Store.files[p] = o; if (!dirty.includes(p)) dirty.push(p); };
+/* zapíše doklady, které jsou v pořádku, podle čísla (dobropis a vyúčtování potřebují původní doklad); potvrzeny = id zkušebního dokladu, který se má zapsat taky */
+function agentZarad(potvrzeny) {
+  let k = 0;
+  for (const [id, n] of Object.entries(AG.ceka).sort((a, b) => String(Object(a[1]).cislo).localeCompare(String(Object(b[1]).cislo)))) {
+    let d; try { if (agentChyby(n, id).length || (n.test && id !== potvrzeny)) continue; d = agentDoklad(n, AG.mt[id]); } catch (e) { console.warn('Doklad agenta', id, e); continue; }
+    agentKontakt(d); doFronty(`vydane/${d.datum_vystaveni.slice(0, 4)}/${d.cislo}.json`, d); pdfQ.push({cislo: d.cislo, ver: 1}); delete AG.ceka[id]; k++;
+  }
+  if (k) { persist(); LS.set('fak_pdfq', pdfQ); }
+  LS.set('fak_agent', AG); return k;
+}
+/* součást synchronizace; nedostupná složka ji nezastaví, jen se to ukáže. Vrací počet nově zapsaných dokladů. */
+async function agentNacti() {
+  const slozka = agentSlozka(); if (!slozka) return 0;
+  try {
+    const mam = new Map(Store.docs().filter(d => d.typ === 'vydana' && d.navrh_id).map(d => [d.navrh_id, d]));
+    const soubory = (await glist(`'${slozka}' in parents`)).filter(f => f.mimeType !== FOLDER && f.name.endsWith('.json')).map(f => Object.assign(f, {klic: f.name.slice(0, -5)})).filter(f => AGENT_ID.test(f.klic)), jsou = new Set(soubory.map(f => f.klic));
+    for (const k of ['mt', 'ceka', 'jine']) for (const id of Object.keys(AG[k])) if (!jsou.has(id) || (k === 'ceka' && mam.has(id))) delete AG[k][id];
+    const nove = soubory.filter(({klic, modifiedTime: m}) => { const d = mam.get(klic); return !(AG.mt[klic] === m && (d || klic in AG.ceka)) && !(d && d.agent_mtime === m); });
+    for (const f of nove.slice(0, AGENT_NAJEDNOU)) {
+      const n = +f.size > AGENT_MAX ? null : (await gjson('agent/' + f.name, f.id)) ?? null, d = mam.get(f.klic);
+      if (n) AG.mt[f.klic] = f.modifiedTime;
+      if (!d) AG.ceka[f.klic] = n; else if (agentStejny(d, n)) delete AG.jine[f.klic]; else AG.jine[f.klic] = d.cislo;
+    }
+    AG.chyba = '';
+  } catch (e) { AG.chyba = e.message; console.warn('Doklady agenta', e); }
+  const k = agentZarad(); if (k) toast(`Od agenta ${k === 1 ? 'přibyl' : k < 5 ? 'přibyly' : 'přibylo'} ${ks(k, 'doklad', 'doklady', 'dokladů')}.`);
+  return k;
+}
+/* čísla, která v řadě agenta chybí (nejvýš deset) */
+function agentMezery() {
+  const rady = {}, out = [];
+  for (const c of Store.docs().filter(d => odAgenta(d) && !d.test).map(d => d.cislo).concat(Object.values(AG.ceka).filter(n => n && !n.test).map(n => String(n.cislo)))) { const m = c.match(AGENT_CISLO); if (m) (rady[m[1]] = rady[m[1]] || new Set()).add(+m[2]); }
+  for (const [r, cisla] of Object.entries(rady)) for (let i = 1, max = Math.max(...cisla); i < max && out.length < 10; i++) if (!cisla.has(i)) out.push(r + String(i).padStart(4, '0'));
+  return out;
+}
+const agentCeka = () => Object.entries(AG.ceka).map(([id, x]) => { const n = Object(x); let e; try { e = agentChyby(x, id); } catch (err) { e = ['soubor je poškozený']; }
+  return {id, cislo: String(n.cislo || id), nazev: String(Object(n.odberatel).nazev || ''), celkem: +n.celkem || 0, duzp: String(n.duzp || ''), test: !!n.test, chyby: e}; }).sort((a, b) => a.cislo.localeCompare(b.cislo));
+const agentHlasky = () => [AG.chyba && agentSlozka() ? `Složku s doklady agenta se nepodařilo načíst: ${AG.chyba}` : '', ...Object.entries(AG.jine).map(([id, c]) => `Soubor ${id}.json se liší od dokladu ${c}, který je v evidenci. Zapsaný doklad zůstal beze změny, zjisti, proč se soubor změnil.`),
+  agentMezery().length ? `V číselné řadě agenta chybí ${agentMezery().join(', ')}. Soubor se do složky možná teprve zkopíruje, nebo ho někdo smazal.` : ''].filter(Boolean);
+/* platby opsané z dokladů agenta, které zatím nikdo nenašel na výpisu z banky */
+const agentNeoverene = d => odAgenta(d) && !d.storno && d.druh !== 'dobropis' && d.uhrady.some(u => u.zdroj === 'agent' && !u.banka_id && !u.overeno);
+/* co může v podání za měsíc (RRRR-MM) chybět nebo přebývat */
+function agentVPodani(mesic) {
+  const docs = Store.docs().filter(d => d.typ === 'vydana' && !d.storno && odAgenta(d) && (d.datum_uplatneni || '').startsWith(mesic)), neov = docs.filter(agentNeoverene).map(d => d.cislo);
+  return agentHlasky().concat(agentCeka().filter(x => !x.test && (!denOk(x.duzp) || x.duzp.startsWith(mesic))).map(x => `Doklad agenta ${x.cislo} není v evidenci (${x.chyby.join('; ')}) a v podání chybí.`),
+    neov.length ? `Platbu k ${neov.length === 1 ? 'dokladu' : 'dokladům'} agenta ${neov.join(', ')} jsme zatím nenašli na výpisu z banky. Načti v sekci Banka pohyby za tento měsíc, nebo ji potvrď u dokladu.` : '',
+    docs.flatMap(d => d.uhrady.filter(u => u.banka_datum).map(u => `Doklad ${d.cislo} uvádí platbu ${fd(u.datum)}, na účet ale přišla ${fd(u.banka_datum)}. Daň patří do měsíce, kdy peníze přišly.`))).filter(Boolean);
+}
+function agentKarta() {
+  const ceka = agentCeka(), hl = agentHlasky(); if (!ceka.length && !hl.length) return '';
+  return `<div class="card noprint" id="agent"><h3>Doklady agenta k vyřešení</h3>${hl.map(h => `<p style="color:var(--bad)">${esc(h)}</p>`).join('')}${ceka.length ? `<p class="muted">Tyto doklady agent vystavil, v evidenci ale zatím nejsou. Po odstranění důvodu se zapíšou samy při další synchronizaci.</p>
+  <div class="tw"><table><thead><tr><th>Doklad</th><th class="r">Částka</th><th>Proč čeká</th></tr></thead><tbody>${ceka.map(x => `<tr><td><b>${esc(x.cislo)}</b>${x.test ? ' <span class="tag warn">TEST</span>' : ''}<br><small class="muted">${esc(x.nazev)}</small></td><td class="r nw">${kc(x.celkem)}</td>
+    <td>${x.chyby.length ? `<span style="color:var(--bad)">${esc(x.chyby.join('; '))}</span>` : `Zkušební doklad. Zapiš ho jen v testovací evidenci, z ostré už by nešel smazat. <button class="sm" onclick="A.agentZapsat('${esc(x.id)}')">Zapsat zkušební doklad</button>`}</td></tr>`).join('')}</tbody></table></div>` : ''}
+  <div class="row"><button class="sm" onclick="A.connect()">Synchronizovat</button></div></div>`;
+}
+A.agentZapsat = async id => { const k = agentZarad(id); toast(k ? 'Zkušební doklad zapsán.' : 'Doklad se nepodařilo zapsat.', !k); if (k && tokenOk()) { try { await pushDirty(); zpracujPdf(); } catch (e) { toast('Uloženo jen v tomto zařízení: ' + e.message, true); } } render(); };
+A.agentPlatba = async c => { const d = Store.get(c, 'vydana'); await novaVerze(d, {uhrady: d.uhrady.map(u => u.zdroj === 'agent' && !u.banka_id ? Object.assign({}, u, {overeno: today()}) : u)}); toast('Platba potvrzena.'); render(); };
+/* platba z dokladu agenta se potkala se skutečným pohybem na účtu */
+async function agentOverPlatby(vypis) {
+  const po = {}; for (const b of vypis) if (b.uz && odAgenta(b.uz.doc)) (po[b.uz.doc.cislo] = po[b.uz.doc.cislo] || []).push(b);
+  for (const [c, bs] of Object.entries(po)) { const d = Store.get(c, 'vydana'), uhrady = d.uhrady.slice();
+    for (const {tx, uz: {i}} of bs) uhrady[i] = Object.assign({}, uhrady[i], {banka_id: tx.id}, tx.datum !== uhrady[i].datum ? {banka_datum: tx.datum} : {}); await novaVerze(d, {uhrady}); }
+  const k = Object.keys(po).length; if (k) toast(`Na výpisu ${k === 1 ? 'je' : 'jsou'} i ${k === 1 ? 'platba' : 'platby'} k ${ks(k, 'dokladu', 'dokladům', 'dokladům')} agenta. Označeno jako ověřené.`);
+}
+A.agentOdeslano = c => { const d = Store.get(c, 'vydana'); $('#ask').innerHTML = `<div class="card"><h3>Kdy agent dobropis ${esc(c)} odeslal</h3><p class="muted">Podle tohoto dne patří dobropis do měsíce v DPH.</p><div class="grid">${fld('Odesláno odběrateli', 'odeslano', d.datum_uplatneni, 'date')}</div>
+  <div class="row"><button class="pri" onclick="A.agentOdeslanoOk('${esc(c)}')">Uložit</button><button onclick="render()">Zrušit</button></div></div>`; };
+A.agentOdeslanoOk = async c => { const d = Store.get(c, 'vydana'), den = collect($('#ask')).odeslano; if (!denOk(den) || den < d.datum_vystaveni || den > today()) return toast('Zadej den od vystavení dobropisu do dneška.', true);
+  await novaVerze(d, {datum_uplatneni: den, odeslano: den}); toast('Uloženo.'); render(); };
+function agentRadek(d) {
+  if (!odAgenta(d)) return ''; const c = esc(d.cislo);
+  return `<p class="muted">Doklad vystavil a odběrateli poslal agent, proto ho tu nejde upravit.${d.druh === 'dobropis' ? '' : ' Chybu opraví dobropis.'} ${agentSlozka() ? `<a href="https://drive.google.com/drive/folders/${esc(agentSlozka())}" target="_blank" rel="noopener">Původní PDF ve složce agenta</a>` : ''}</p>
+    ${agentNeoverene(d) ? `<p class="muted"><span class="tag warn">platba neověřená</span> Na výpisu z banky jsme ji zatím nenašli. Načti výpis v sekci Banka, nebo <button class="sm" onclick="A.agentPlatba('${c}')">Potvrdit, že peníze přišly</button></p>` : ''}
+    ${d.druh === 'dobropis' && !d.storno ? `<p class="muted">V DPH patří do měsíce odeslání: ${fd(d.datum_uplatneni)} <button class="sm" onclick="A.agentOdeslano('${c}')">Změnit den odeslání</button></p>` : ''}`;
+}
+A.ulozAgenta = async () => { const v = collect($('#s-agent')).slozka, id = (v.match(/^(?:https:\/\/drive\.google\.com\/\S*\/folders\/)?([A-Za-z0-9_-]{15,100})(?:[/?#]\S*)?$/) || [])[1] || ''; if (v && !id) return toast('Vlož odkaz na složku z Google Disku (https://drive.google.com/drive/folders/…).', true);
+  if (id !== agentSlozka()) { Object.assign(AG, {mt: {}, ceka: {}, jine: {}, chyba: ''}); LS.set('fak_agent', AG); } await saveNast({agent: {slozka: id}}); toast(id ? 'Složka agenta uložena.' : 'Složka agenta odpojena, zapsané doklady zůstávají.');
+  if (id && tokenOk()) { try { await sync(); if (AG.chyba) toast('Složku agenta se nepodařilo načíst: ' + AG.chyba, true); } catch (e) { toast(e.message, true); } } render(); };
+
 /* ---------- faktura: náhled k tisku (cs / en / de) ---------- */
 const sUctem = d => { if (d.ucet && d.ucet.iban) return d; const u = (Store.firma().ucty || {})[d.mena || 'CZK']; return u ? Object.assign({}, d, {ucet: {cislo: u.cislo, iban: u.iban, iban_tisk: u.iban_tisk || ibanTisk(u.iban), swift: u.swift, banka: u.banka}}) : d; };
 function fitPaper() { document.querySelectorAll('.pwrap .paper').forEach(p => { const w = p.parentElement.clientWidth; p.style.zoom = w > 0 && w < 800 ? ((w - 2) / 800).toFixed(4) : ''; }); }
@@ -4074,7 +4224,7 @@ function invoiceHtml(d) {
       <h4>${L.odberatel}</h4><b>${esc(p.nazev)}</b><br>${esc(p.ulice || '')}<br>${esc(pscFmt(p.psc, p.stat))} ${esc(p.mesto || '')}<br>${esc(stat)}<br>
       ${p.ico ? `<span class="nw">${L.ic}: ${esc(p.ico)}</span>&nbsp;&nbsp;&nbsp; ` : ''}${p.dic ? `<span class="nw">${L.dic}: ${esc(p.dic)}</span>` : ''}
       ${d.objednavka ? `<div class="pob">${L.objednavka}: <b>${esc(d.objednavka)}</b></div>` : ''}${d.k_dokladu ? `<div class="pob">${L.k_dokladu}: <b>${esc(d.k_dokladu)}</b></div>` : ''}${d.k_zaloze ? `<div class="pob">${L.k_zaloze}: <b>${esc(d.k_zaloze)}</b></div>` : ''}</div></div>
-  <div class="pd"><span>${L.vystaveno}: <b>${fd(d.datum_vystaveni)}</b></span>${dr === 'zaloha' ? '' : `<span>${dob ? L.den_opravy : dr === 'platba' ? L.den_platby : L.duzp}: <b>${fd(d.duzp)}</b></span>`}${dr === 'platba' || (dob && !castka) ? '' : `<span>${L.splatnost}: <b>${fd(d.splatnost)}</b></span>`}</div>
+  <div class="pd"><span>${L.vystaveno}: <b>${fd(d.datum_vystaveni)}</b></span>${dr === 'zaloha' ? '' : `<span>${dob ? L.den_opravy : dr === 'platba' || d.den_plneni ? L.den_platby : L.duzp}: <b>${fd(d.duzp)}</b></span>${d.den_plneni ? `<span>${L.duzp}: <b>${fd(d.den_plneni)}</b></span>` : ''}`}${dr === 'platba' || (dob && !castka) ? '' : `<span>${L.splatnost}: <b>${fd(d.splatnost)}</b></span>`}</div>
   <div class="sec s2"><div class="band"><i class="lab">${L.s_plat}</i>
       <div><small>${L.ucet}</small>${!cizi && u.cislo ? `<b>${esc(u.cislo)}</b><br>` : ''}IBAN: ${esc(u.iban_tisk || ibanTisk(u.iban))}<br>${u.swift ? 'BIC/SWIFT: ' + esc(u.swift) : ''}</div>
       <div><small>${cizi ? L.ref : L.symbol}</small>${cizi ? `<b class="pbig">${esc(d.cislo)}</b>` : `<div class="kv2"><span>${L.vs}:</span><b>${esc(d.vs || '')}</b>${f.konstantni_symbol ? `<span>${L.ks}:</span><b>${esc(f.konstantni_symbol)}</b>` : ''}</div>`}</div>
@@ -4119,11 +4269,11 @@ function detail(d, typ) {
   const platba = !d.storno && !i.fin && Banka.chybi(d) > 0.004, us = d.uhrady || [];
   return `<div class="noprint"><div class="row"><button onclick="go('${FLT[typ]}')">← Zpět</button><button class="pri" onclick="A.pdf(${a})">Stáhnout PDF</button><button onclick="A.tisk(${a})">Tisk</button>
     ${platba ? `<button onclick="A.uhrada(${a})">${zpet ? 'Zapsat vrácení peněz' : 'Zapsat úhradu'}</button>` : ''}${d.storno ? '' : `<button onclick="A.mail(${a})">E-mail</button>${k === 'po' ? `<button onclick="A.mail(${a},1)">Upomínka</button>` : ''}`}
-    <button onclick="A.isdoc(${a})">ISDOC</button>${d.storno || (zal && i.vse.length) ? '' : `<button onclick="A.upravVydanou(${a})">Upravit</button>`}${['faktura', 'zaloha'].includes(dr) ? `<button onclick="A.kopie(${a})">Kopie</button>` : ''}
+    <button onclick="A.isdoc(${a})">ISDOC</button>${d.storno || (zal && i.vse.length) || odAgenta(d) ? '' : `<button onclick="A.upravVydanou(${a})">Upravit</button>`}${['faktura', 'zaloha'].includes(dr) ? `<button onclick="A.kopie(${a})">Kopie</button>` : ''}
     ${d.storno || !['faktura', 'platba'].includes(dr) ? '' : `<button onclick="A.dobropis('${c}')">Dobropis</button>`}${dr === 'faktura' ? `<button onclick="A.jakoSablonu('${c}')">Jako šablonu</button>` : ''}
     ${d.storno ? '' : `<button class="dng" onclick="A.storno(${a})">Storno</button>`}</div>
     <p class="muted">${stavTag(d)} ${us.map(u => `${u.zapocet ? 'započteno s ' + esc(u.zapocet) : zpet ? 'vráceno' : 'úhrada'} ${fd(u.datum)} ${fmt(zpet ? -u.castka : u.castka)}${u.kurz ? ' (kurz ' + fmt(u.kurz, 3) + ')' : ''}${u.banka_id ? ' · Fio' : ''}`).join(', ')}${d.odeslano ? ' · odesláno ' + fd(d.odeslano) : ''} · verze ${d._ver < 1 ? 'z iDokladu' : d._ver}
-    ${us.length && !d.storno ? ` · <a href="#" onclick="A.zrusUhrady(${a});return false">zrušit úhrady</a>` : ''}</p>${vazby(d)}${d.storno || zal ? '' : `<div class="row">${prepinac('', d.dan_z_prijmu !== false, DAN_LBL, `onchange="A.danToggle(${a},this.checked)"`)}<span class="muted">– nastavení se na faktuře nezobrazuje</span></div>`}${zal ? '' : pdfRadek(d)}<div id="ask"></div>${zal ? zalohaKroky(d, i) : ''}</div><div class="pwrap">${invoiceHtml(d)}</div>`;
+    ${us.length && !d.storno && !us.some(u => u.zdroj === 'agent') ? ` · <a href="#" onclick="A.zrusUhrady(${a});return false">zrušit úhrady</a>` : ''}</p>${agentRadek(d)}${vazby(d)}${d.storno || zal ? '' : `<div class="row">${prepinac('', d.dan_z_prijmu !== false, DAN_LBL, `onchange="A.danToggle(${a},this.checked)"`)}<span class="muted">– nastavení se na faktuře nezobrazuje</span></div>`}${zal ? '' : pdfRadek(d)}<div id="ask"></div>${zal ? zalohaKroky(d, i) : ''}</div><div class="pwrap">${invoiceHtml(d)}</div>`;
 }
 V.vydana = c => detail(Store.get(c, 'vydana'), 'vydana');
 V.zaloha = c => detail(Store.get(c, 'zaloha'), 'zaloha');
@@ -4163,7 +4313,7 @@ function applyKontakt(F, k) {
   F.text = defText(c, F.jazyk); if (c.objednavka) F.objednavka = c.objednavka;
   F.items.forEach(i => i.sazba = REZIM[F.rezim].sazba);
 }
-A.upravVydanou = (c, typ) => { const d = Store.get(c, typ || 'vydana'), L = L10N[d.jazyk] || L10N.cs, stary = String(d.text || '').split(L.duvod + ': '); // starší dobropisy mají důvod jen v textu
+A.upravVydanou = (c, typ) => { if (odAgenta(Store.get(c, typ || 'vydana'))) return toast('Doklad vystavil agent, upravit ho nejde. Chybu opraví dobropis.', true); const d = Store.get(c, typ || 'vydana'), L = L10N[d.jazyk] || L10N.cs, stary = String(d.text || '').split(L.duvod + ': '); // starší dobropisy mají důvod jen v textu
   F = Object.assign(docToForm(d), {mode: 'edit', _old: d, druh: druhD(d), k_dokladu: d.k_dokladu || '', k_zaloze: d.k_zaloze || '', platba_c: d.platba_c, datum_uplatneni: d.datum_uplatneni || d.duzp, duvod: d.duvod || (stary[1] || '').trim(), zapocist: !d.duvod || (d.uhrady || []).some(u => u.zapocet)});
   if (F.druh === 'dobropis' && !d.duvod && stary.length > 1) F.text = ''; go('vydana-form'); };
 /* opravné položky na zadanou částku včetně DPH, rozdělené podle sazeb původního dokladu */
@@ -4172,6 +4322,7 @@ const opravnePolozky = (d, castka, nazev) => rozpocitej(d, castka).map(x => ({na
 function formDobropisu(d) {
   const t = today(), zb = zbyvaOpravit(d), f = docToForm(d); if (!(zb > 0.004)) throw new Error('Cena dokladu ' + d.cislo + ' už je dobropisy snížená na nulu.');
   const zal = d.druh === 'platba' && Store.get(d.k_zaloze, 'zaloha'), fin = zal && zalohaInfo(zal).fin; if (fin) throw new Error(`Záloha je už vyúčtovaná. Dobropis vystav ke konečné faktuře ${fin.cislo}.`);
+  const platby = odAgenta(d) ? [...new Set(d.polozky.map(p => p.odpocet).filter(Boolean))] : []; if (platby.length) throw new Error(`Daň je na dokladu k platbě ${platby.join(', ')}. Dobropis vystav k němu.`);
   return Object.assign(f, {mode: 'new', zaplaceno: '', druh: 'dobropis', k_dokladu: d.cislo, k_zaloze: '', cislo: '', datum_vystaveni: t, duzp: t, datum_uplatneni: t, splatnost: addDays(t, 14), text: '', duvod: '', zapocist: true,
     items: opravyK(d.cislo).length ? opravnePolozky(d, zb) : f.items.map(i => Object.assign({}, i, {mnozstvi: -(+i.mnozstvi || 1)}))});
 }
@@ -4246,6 +4397,7 @@ function zkontrolujDobropis(soucty) {
   const sazby = new Set(o.polozky.map(p => +p.sazba)); if (F.rezim === 'tuzemsko' && F.items.some(i => !sazby.has(+i.sazba))) throw new Error(`Dobropis musí mít stejnou sazbu DPH jako doklad ${o.cislo}.`);
   return o;
 }
+const ucetNaDoklad = u => ({cislo: u.cislo || '', iban: ibanUctu(u), iban_tisk: u.iban_tisk || ibanTisk(ibanUctu(u)), swift: u.swift || '', banka: u.banka || ''});
 A.ulozVydanou = async () => {
   try {
     A.read(); const f = Store.firma(), n = Store.nast(), c = Store.kontakt(F.odberatel), R = REZIM[F.rezim], dob = F.druh === 'dobropis', zal = F.druh === 'zaloha', plat = F.druh === 'platba', typ = zal ? 'zaloha' : 'vydana', odp = odpoctyF();
@@ -4282,9 +4434,9 @@ A.ulozVydanou = async () => {
     /* variabilní symbol, se kterým klient skutečně platil (z návrhu nebo ze zálohové faktury) – podle něj Banka platbu pozná jako už zapsanou */
     const vs = (old ? old.vs : F._vs) || digits(cislo).slice(0, 10);
     const d = {typ, cislo, verze: ver, vs,
-      partner: {nazev: c.nazev, ulice: c.ulice, mesto: c.mesto, psc: c.psc, stat: c.stat, stat_nazev: c.stat_nazev, ico: c.ico || null, dic: c.dic || null, email: c.email || null},
+      partner: puv && odAgenta(puv) ? Object.assign({}, puv.partner) : {nazev: c.nazev, ulice: c.ulice, mesto: c.mesto, psc: c.psc, stat: c.stat, stat_nazev: c.stat_nazev, ico: c.ico || null, dic: c.dic || null, email: c.email || null},
       datum_vystaveni: F.datum_vystaveni, duzp: F.duzp, datum_uplatneni: dob ? F.datum_uplatneni : F.duzp, splatnost: plat ? F.datum_vystaveni : F.splatnost, mena: F.mena, kurz, kurz_mnozstvi: 1, rezim: F.rezim, jazyk: F.jazyk,
-      polozky, soucty, ucet: {cislo: ucet.cislo || '', iban: ibanUctu(ucet), iban_tisk: ucet.iban_tisk || ibanTisk(ibanUctu(ucet)), swift: ucet.swift || '', banka: ucet.banka || ''}, ucet_klic: ucet.klic || null, text: F.text, text_rezim: R['text_' + F.jazyk] || R.text_en || null,
+      polozky, soucty, ucet: ucetNaDoklad(ucet), ucet_klic: ucet.klic || null, text: F.text, text_rezim: R['text_' + F.jazyk] || R.text_en || null,
       objednavka: F.objednavka || null, popis: F.popis || c.nazev, uhrady, dan_z_prijmu: F.dan_z_prijmu !== false, zdroj: 'fakturace-web', vytvoreno: new Date().toISOString().slice(0, 19)};
     if (zal) for (const k of ['duzp', 'datum_uplatneni', 'dan_z_prijmu']) delete d[k];
     if (dob) { d.druh = 'dobropis'; d.k_dokladu = F.k_dokladu; d.duvod = F.duvod; }
@@ -4477,7 +4629,7 @@ async function zpracujPdf() {
     if (!G.folders['']) G.folders[''] = await dataFolder();
     while (pdfQ.length) {
       const q = pdfQ[0], d = Store.get(q.cislo, 'vydana');
-      if (d && !d.storno && (q.ver === 1 || !G.pdf[`${pdfRok(d)}/${d.cislo}.v${q.ver}.pdf`])) { const p = q.ver > 1 && G.pdf[`${pdfRok(d)}/${d.cislo}.pdf`] ? `${pdfRok(d)}/${d.cislo}.v${q.ver}.pdf` : pdfCesta(d); if (!G.pdf[p]) { const blob = await fakturaPdf(d); if (d.navrh_id) await gputPdf(p, blob, ARCH_AGENT); G.pdf[p] = await gputPdf(p, blob); LS.set('fak_pdf', G.pdf); n++; } }
+      if (d && !d.storno && (q.ver === 1 || !G.pdf[`${pdfRok(d)}/${d.cislo}.v${q.ver}.pdf`])) { const p = q.ver > 1 && G.pdf[`${pdfRok(d)}/${d.cislo}.pdf`] ? `${pdfRok(d)}/${d.cislo}.v${q.ver}.pdf` : pdfCesta(d); if (!G.pdf[p]) { const blob = await fakturaPdf(d); if (d.navrh_id && !odAgenta(d)) await gputPdf(p, blob, ARCH_AGENT); G.pdf[p] = await gputPdf(p, blob); LS.set('fak_pdf', G.pdf); n++; } }
       pdfQ.shift(); LS.set('fak_pdfq', pdfQ);
     }
     if (n) { toast(n === 1 ? 'PDF dokladu je uložené na Google Disku.' : `Na Google Disk uloženo ${n} PDF.`); if (cur.view === 'vydana') render(); }
@@ -4522,6 +4674,7 @@ V.prehled = () => {
     else if (stavKod(z) === 'po') ukoly.push(`<li><span>Zálohová faktura ${odkaz(z)} – po splatnosti od ${fd(z.splatnost)}</span><b class="nw">${kc(Banka.chybi(z), z.mena)}</b></li>`); }
   for (const d of vyd.filter(d => stavKod(d) === 'k_vraceni')) ukoly.push(`<li><span>Vrátit peníze – ${odkaz(d)}</span><b class="nw">${kc(Banka.chybi(d), d.mena)}</b></li>`);
   for (const n of navrhyKVystaveni()) { const lh = navrhLhuta(n), dob = navrhOpravny(n); ukoly.push(`<li><span>${dob ? 'Dobropis' : 'Faktura'} k vystavení – ${dob ? 'k dokladu ' + esc(n.k_dokladu) : `zakázka ${esc(n.id)}, ${esc((n.odberatel || {}).nazev)}`}${lh ? ', nejpozději ' + fd(lh) : ''}</span><button class="sm" onclick="go('vydane')">Otevřít</button></li>`); }
+  const kAgentovi = agentCeka().length + agentHlasky().length; if (kAgentovi) ukoly.push(`<li><span>Doklady agenta – ${ks(kAgentovi, 'věc', 'věci', 'věcí')} k vyřešení</span><button class="sm" onclick="go('vydane')">Otevřít</button></li>`);
   const dnes = new Date(); if (dnes.getDate() <= 25) ukoly.push(`<li><span>DPH ${shTreba ? 'a souhrnné hlášení ' : ''}za ${MES[pm.getMonth()]} – podání a úhrada do 25. ${dnes.getMonth() + 1}.</span><a href="#dph">otevřít</a></li>`);
   if (dirty.length) ukoly.push(`<li><span>${dirty.length} změn čeká na odeslání na Google Disk</span><a href="#" onclick="A.connect();return false">synchronizovat</a></li>`);
   return `<div class="hd"><h1>Přehled</h1><button onclick="A.novaPrijata()">+ Přijatý doklad</button><button class="pri only-m" onclick="A.novaVydana()">+ Nová faktura</button></div>
@@ -4571,7 +4724,7 @@ V.banka = () => {
 function bankNacti(text) { bankZpracuj(Banka.parseFio(text)); }
 /* k párování patří i zálohové faktury; po vystavení konečné faktury už na zálohu nic nepřichází */
 const bankDoklady = () => Store.docs().concat(Store.zalohy().map(z => Object.assign(z, {_uzavrena: !!zalohaInfo(z).fin})));
-function bankZpracuj(txs) { bank = Banka.match(txs, bankDoklady()); bank.forEach(b => { if (b.stav === 'navrh') b.ok = !!b.jiste; }); render(); toast(`Načteno ${txs.length} pohybů.`); }
+function bankZpracuj(txs) { bank = Banka.match(txs, bankDoklady()); bank.forEach(b => { if (b.stav === 'navrh') b.ok = !!b.jiste; }); render(); toast(`Načteno ${txs.length} pohybů.`); agentOverPlatby(bank).catch(e => toast(e.message, true)); }
 A.bankSoubor = async file => { if (!file) return; try { let t = await file.text(); if (t.includes('�')) t = new TextDecoder('windows-1250').decode(await file.arrayBuffer()); bankNacti(t); } catch (e) { toast(e.message, true); } };
 A.bankFio = async () => { const n = Store.nast(), od = $('#b_od').value, doo = $('#b_do').value, vse = [], chyby = [];
   toast('Stahuji pohyby z Fio…');
@@ -4673,6 +4826,9 @@ V.nastaveni = () => {
   <div class="card" id="s-disk"><h3>Google Disk</h3><p class="muted">Data se ukládají do složky <b>_Fakturace/data</b> na tvém Google Disku. ${G.last ? 'Poslední synchronizace ' + new Date(G.last).toLocaleString('cs-CZ') + '.' : ''} ${dirty.length ? dirty.length + ' změn čeká na odeslání.' : ''}</p>
   <div class="grid">${fld('Google Client ID', 'clientId', cfg.clientId)}${fld('ID složky data (nepovinné)', 'folderId', cfg.folderId)}</div>
   <div class="row"><button class="pri" onclick="A.connect(true)">${tokenOk() ? 'Synchronizovat teď' : 'Uložit a připojit'}</button></div></div>
+  <div class="card" id="s-agent"><h3>Doklady agenta</h3><p class="muted">Agent zahradních projektů vystavuje doklady sám a ukládá je do složky na svém Google Disku. Nasdílej ji svému účtu <b>jen jako Čtenář</b> a vlož sem odkaz na ni. Při každé synchronizaci se nové doklady zkontrolují a zapíšou mezi vydané faktury. Aplikace ze složky čte jen textové soubory s doklady, nic z nich nespouští a nic do ní nezapisuje. Agent na tvůj Disk přístup nepotřebuje.</p>
+  <div class="grid">${fld('Odkaz na složku', 'slozka', n.agent.slozka ? 'https://drive.google.com/drive/folders/' + n.agent.slozka : '', 'url')}</div>
+  <div class="row"><button class="pri" onclick="A.ulozAgenta()">Uložit</button></div></div>
   <div class="card"><h3>Záloha</h3><div class="row"><button onclick="A.exportAll()">Stáhnout zálohu všech dat (JSON)</button><label class="btn">Nahrát zálohu<input type="file" accept=".json" hidden onchange="A.importAll(this.files[0])"></label></div><p class="muted">Verze aplikace ${VERZE}</p></div>`;
 };
 A.ulozNast = async () => { const v = collect($('#s-nast')); try { for (const r of [v.r_vydane, v.r_zalohy, v.r_prijate]) nextNumber(r, today(), []); if (nextNumber(v.r_vydane, today(), []) === nextNumber(v.r_zalohy, today(), [])) throw new Error('Zálohové faktury musí mít jinou řadu než vydané faktury.'); } catch (e) { return toast(e.message, true); }
@@ -4741,9 +4897,9 @@ const syncInfo = () => `Verze ${VERZE} · ${!cfg.clientId ? 'Google Disk není n
 async function autoSync(gesto) {
   if (!cfg.clientId || G.busy || autoBezi || !navigator.onLine) return; autoBezi = true;
   try { if (!tokenOk()) { if (!gesto) return; await gLogin(); }
-    const pred = JSON.stringify(G.ids); await sync();
+    const stav = () => JSON.stringify([G.ids, AG]), pred = stav(); await sync();
     const ae = document.activeElement, pise = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.id !== 'q';
-    if (JSON.stringify(G.ids) !== pred && !/-form$/.test(cur.view) && !pise && !bank && !cenEd && !($('#ask') && $('#ask').innerHTML)) render(); else status();
+    if (stav() !== pred && !/-form$/.test(cur.view) && !pise && !bank && !cenEd && !($('#ask') && $('#ask').innerHTML)) render(); else status();
   } catch (e) { status(); } finally { autoBezi = false; }
 }
 document.addEventListener('click', e => { if (cfg.clientId && !tokenOk() && Date.now() - G.zkus > 60000 && !/-form$/.test(cur.view) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { G.zkus = Date.now(); autoSync(true); } }, true);

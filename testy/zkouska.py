@@ -115,7 +115,8 @@ class Okno:
 
     def uloz(self, cislo: str):
         self.s.locator("#form").get_by_role("button", name=re.compile("^Uložit (fakturu|doklad)$")).click()
-        self.hlaska(f"Doklad {cislo} uložen")
+        # hlášku o uložení může hned přepsat hláška o PDF, proto se čeká na zapsaný doklad
+        self.s.wait_for_function("c => !F && Store.docs().concat(Store.zalohy()).some(d => d.cislo === c)", arg=cislo)
 
     def vypln(self, **pole):
         for k, v in pole.items():
@@ -671,29 +672,171 @@ def odberatele(o: Okno):
     stejne("detail po přejmenování", [o.karta("Vyfakturováno celkem"), o.karta("Neuhrazeno")], ["590 000,00 Kč", "121 000,00 Kč"])
 
 
+# Vymyšlený Google Disk v paměti stránky: složky, soubory, vyhledávání, čtení, zápis a koš. Aplikace s ním pracuje stejně jako se skutečným.
+DISK = r"""agent => { let n = 0; const S = 'application/vnd.google-apps.folder', D = window.D = {soubory: {}, cteno: [], zapsano: []}, J = x => new Response(JSON.stringify(x)), cas = () => 'c' + ++n;
+  D.uloz = (parent, name, body, mimeType = 'application/json', id = 'i' + ++n) => D.soubory[id] = {id, name, parents: [parent], mimeType, body, modifiedTime: cas()};
+  D.cesta = f => { const r = D.soubory[f.parents[0]]; return (r ? D.cesta(r) + '/' : '') + f.name; };
+  D.cesty = pre => Object.values(D.soubory).filter(f => f.mimeType !== S && !f.trashed).map(D.cesta).filter(c => c.startsWith(pre)).sort();
+  D.uloz('nic', '_Fakturace', null, S, 'koren'); D.uloz('koren', 'data', null, S, 'data'); D.uloz('cizi', 'Doklady', null, S, 'slozka-agenta-1');
+  for (const [jmeno, obsah] of Object.entries(agent)) D.uloz('slozka-agenta-1', jmeno, typeof obsah === 'string' ? obsah : JSON.stringify(obsah));
+  G.token = 'x'; G.exp = Date.now() + 1e9; cfg.clientId = 'x'; cfg.folderId = 'data';
+  window.gfetch = async (url, opt = {}) => { const u = new URL(url), id = u.pathname.split('/').pop(), f = D.soubory[id], q = u.searchParams.get('q');
+    if (q) { const rodic = (q.match(/^'([^']+)' in parents/) || [])[1], jmeno = (q.match(/name='([^']+)'/) || [])[1]; if (rodic && !D.soubory[rodic]) throw new Error('Google Disk 404: File not found');
+      return J({files: Object.values(D.soubory).filter(f => !f.trashed && (!rodic || f.parents[0] === rodic) && (!jmeno || f.name === jmeno) && (!q.includes('mimeType=') || f.mimeType === S)).map(f => ({id: f.id, name: f.name, mimeType: f.mimeType, modifiedTime: f.modifiedTime, size: f.body ? String(f.body.length) : undefined}))}); }
+    if (!opt.method) { if (u.searchParams.get('alt')) { D.cteno.push(D.cesta(f)); return new Response(f.body); } return J({parents: f.parents}); }
+    if (opt.method === 'POST' && !u.pathname.includes('/upload/')) { const j = JSON.parse(opt.body); return J(D.uloz(j.parents[0], j.name, null, S)); }
+    if (opt.method === 'POST') { const t = (opt.body instanceof Blob ? await opt.body.text() : opt.body).split('\r\n\r\n'), j = JSON.parse(t[1].split('\r\n--')[0]), x = D.uloz(j.parents[0], j.name, t[2].split('\r\n--')[0], j.mimeType); D.zapsano.push(D.cesta(x)); return J(x); }
+    D.zapsano.push(D.cesta(f)); if (u.pathname.includes('/upload/')) { f.body = opt.body; f.modifiedTime = cas(); } else Object.assign(f, JSON.parse(opt.body)); return J(f); }; }"""
+
+
 def slozka_agenta(o: Okno):
     """PDF pro agenta: na Disku má zvlášť jen doklady z návrhů, ostatní faktury jen v archivu"""
-    o.s.evaluate("""() => { window.disk = []; const slozky = {}; let n = 0; G.token = 'x'; G.exp = Date.now() + 1e9; G.folders = {'': 'data'};
-      window.gfetch = async (url, opt = {}) => { const u = String(url), J = x => new Response(JSON.stringify(x));
-        if (u.includes('?fields=parents')) return J({parents: ['koren']});
-        if (u.includes('?q=')) { const q = decodeURIComponent(u.match(/q=([^&]*)/)[1]), m = q.match(/^'([^']+)' in parents and name='([^']+)'/); const id = m && slozky[m[1] + '/' + m[2]]; return J({files: id ? [{id, name: m[2]}] : []}); }
-        if (opt.body instanceof Blob) { const t = await opt.body.text(), j = JSON.parse(t.split('\\r\\n\\r\\n')[1].split('\\r\\n')[0]); window.disk.push(Object.keys(slozky).find(k => slozky[k] === j.parents[0]) + '/' + j.name); return J({id: 'pdf' + n++}); }
-        if (opt.method === 'POST' && u.includes('/upload/')) return J({id: 'json' + n++, modifiedTime: '1'});
-        if (opt.method === 'POST') { const j = JSON.parse(opt.body), id = 's' + n++; slozky[j.parents[0] + '/' + j.name] = id; slozky[id] = 0; window.cesty = Object.assign(window.cesty || {}, {[id]: j.name}); return J({id}); }
-        return J({id: 'x', modifiedTime: '1'}); }; }""")
+    o.s.evaluate(DISK, {})
     o.s.evaluate("A.zNavrhu('20279999', 1)")
     o.uloz("202701001")
-    o.s.wait_for_function("window.disk.length >= 2")
+    o.s.wait_for_function("D.cesty('_Fakturace/Faktury').length >= 2")
     o.s.evaluate("A.kopie('202612005')")
     o.uloz("202701002")
-    o.s.wait_for_function("window.disk.length >= 3")
+    o.s.wait_for_function("D.cesty('_Fakturace/Faktury').length >= 3")
     o.s.wait_for_timeout(300)
-    cesty = o.s.evaluate("window.disk.map(p => p.split('/').map(x => window.cesty[x] || x).join('/'))")
-    stejne("uložená PDF", cesty, ["Faktury pro agenta/2027/202701001.pdf", "Faktury vydané/2027/202701001.pdf", "Faktury vydané/2027/202701002.pdf"])
+    stejne("uložená PDF", o.s.evaluate("D.cesty('_Fakturace/Faktury')"), [f"_Fakturace/Faktury {x}.pdf" for x in ("pro agenta/2027/202701001", "vydané/2027/202701001", "vydané/2027/202701002")])
+
+
+def doklad_agenta(id_: str, cislo: str, druh: str, radky: list, **zmeny) -> dict:
+    """Doklad ve tvaru, v jakém ho ukládá agent. Řádek: název, množství, cena s DPH, základ, DPH, případně číslo odečteného dokladu."""
+    r = [{"nazev": n, "mnozstvi": m, "jednotka": "ks", "cena": c, "typ_ceny": "s_dph", "sazba": 21, "zaklad": z, "dph": d, "celkem": round(z + d, 2), **({"odpocet": x[0]} if x else {})} for n, m, c, z, d, *x in radky]
+    s = {k: round(sum(x[k] for x in r), 2) for k in ("zaklad", "dph", "celkem")}
+    return {"format": "fakturace-doklad/1", "stav": "vystaveno", "druh": druh, "cislo": cislo, "rok": "2027", "datum_vystaveni": "2027-01-15", "vystavil": "agent", "test": False,
+            "dodavatel": {"nazev": "Jan Testovací", "ulice": "Zkušební 1", "mesto": "Vzorov", "psc": "100 00", "ico": "12345679", "dic": "CZ12345679"}, "znacka": "Vzorová zahrada", "email": "info@example.com", "telefon": "",
+            "id": id_, "vytvoreno": "2027-01-15T08:00:00+01:00", "objednavka": id_[:8], "vs": id_[:8], "popis": "Vizualizace zahrady " + id_[:8], "text": "Vizualizace zahrady.",
+            "odberatel": {"nazev": "Karel Vymyšlený", "ulice": "Zahradní 5", "mesto": "Vzorov", "psc": "10000", "stat": "CZ", "ico": "", "dic": "", "email": "karel@example.com"},
+            "ucet": {"cislo": "19-2000145399/0800", "iban": "CZ6508000000192000145399"}, "duzp": "2027-01-12", "mena": "CZK", "radky": r, "soucty": s, "celkem": s["celkem"], "uhrady": [], "splatnost": "2027-01-15", **zmeny}
+
+
+FIRMA_AGENTA = {"nazev": "Vzorová firma s.r.o.", "ulice": "Jiná 9", "mesto": "Jinov", "psc": "20000", "stat": "CZ", "ico": "00000019", "dic": "CZ00000019", "email": "jiny@example.com"}
+FAKTURA_AGENTA = doklad_agenta("20270009", "ZP270001", "faktura", [("Návrh zahrady", 1, 4990, 4123.97, 866.03), ("Další pohled", 1, 1500, 1239.67, 260.33)],
+                               uhrady=[{"datum": "2027-01-08", "castka": 1490}, {"datum": "2027-01-12", "castka": 5000}])
+
+
+def doklady_agenta(o: Okno):
+    """Doklady agenta: načtení ze složky jen ke čtení, DPH, ověření plateb výpisem, změněný soubor"""
+    zaklad = {m: o.podani(m) for m in ("2026_12", "2027_01")}
+    firma = {"odberatel": FIRMA_AGENTA, "datum_vystaveni": "2027-01-04", "splatnost": "2027-01-04"}
+    vse = [FAKTURA_AGENTA,
+           doklad_agenta("20270008", "ZP270002", "platba", [("Návrh zahrady", 1, 12100, 10000, 2100)], **firma, duzp="2026-12-30", uhrady=[{"datum": "2026-12-30", "castka": 12100}]),
+           doklad_agenta("20270008-V1", "ZP270003", "vyuctovani", [("Návrh zahrady", 1, 12100, 10000, 2100), ("Odpočet přijaté platby – daňový doklad č. ZP270002", -1, 12100, -10000, -2100, "ZP270002")], **firma, duzp="2027-01-04", k_dokladum=["ZP270002"]),
+           doklad_agenta("20270009-D1", "ZP270004", "dobropis", [("Sleva z reklamace", -1, 649, -536.36, -112.64)], duzp="2027-01-14", k_dokladu="ZP270001", duvod="Sleva z reklamace", uhrady=[{"datum": "2027-01-15", "castka": 649}]),
+           doklad_agenta("20270008-P", "ZP270005", "faktura", [("Provize", 1, 6050, 5000, 1050)], odberatel=FIRMA_AGENTA, duzp="2027-01-13", splatnost="2027-02-14", splatnost_dni=30, vs="920270008")]
+    o.s.evaluate(DISK, {f"{d['id']}.json": d for d in vse} | {"2027.pdf": "x", "poznamka.txt": "x"})
+    o.jdi("nastaveni")
+    o.s.locator('#s-agent [data-k="slozka"]').fill("https://drive.google.com/file/d/slozka-agenta-1")
+    o.s.locator("#s-agent").get_by_role("button", name="Uložit").click()
+    o.hlaska("Vlož odkaz na složku")
+    o.s.locator('#s-agent [data-k="slozka"]').fill("https://drive.google.com/drive/folders/slozka-agenta-1?usp=sharing")
+    o.s.locator("#s-agent").get_by_role("button", name="Uložit").click()
+    o.s.wait_for_function("Store.docs().filter(d => d.zdroj === 'agent').length === 5 && !G.busy && !pdfQ.length", timeout=30000)
+    stejne("nic nečeká", o.s.evaluate("[agentCeka(), agentHlasky(), dirty.length]"), [[], [], 0])
+    d = o.doklad("ZP270001")
+    stejne("faktura", [d["soucty"]["zaklad"], d["soucty"]["dph"], d["soucty"]["celkem"], d["duzp"], d["vs"], [u["castka"] for u in d["uhrady"]], d["partner"]["nazev"], d["znacka"]["nazev"], d["ucet"]["cislo"], o.stav("ZP270001")],
+           [5363.64, 1126.36, 6490, "2027-01-12", "20270009", [1490, 5000], "Karel Vymyšlený", "Vzorová zahrada", "19-2000145399/0800", "uhrazeno"])
+    stejne("stavy ostatních", [o.stav(f"ZP27000{i}") for i in (2, 3, 4, 5)], ["uhrazeno", "uhrazeno", "uhrazeno", "neuhrazeno"])
+    # prosinec: platba od firmy nad 10 000 Kč jmenovitě; leden: 5 363,64 + 5 000 − 536,36 a daň 1 126,36 + 1 050 − 112,64, vyúčtovací faktura se nevykazuje
+    Z, a4, _ = o.podani("2026_12")
+    stejne("DPH prosinec, přírůstek", [Z["obrat23"] - zaklad["2026_12"][0]["obrat23"], Z["dan23"] - zaklad["2026_12"][0]["dan23"], [x for x in a4 if x not in zaklad["2026_12"][1]]], [10000, 2100, [("ZP270002", "10000.00", "30.12.2026")]])
+    Z, a4, a5 = o.podani("2027_01")
+    stejne("DPH leden", [zaklad["2027_01"][0]["obrat23"], Z["obrat23"], Z["dan23"], a4, a5], [0, 9827, 2064, [], [("9827.28", "2063.72", "0", "0")]])
+    stejne("další číslo vlastní řady", o.s.evaluate("nextNumber(Store.nast().rady.vydane, today(), Store.docs().map(d => d.cislo))"), "202701001")
+    # do složky agenta se nezapisuje, PDF je jen v archivu a kontakty se jen zakládají
+    stejne("zápisy do cizí složky", o.s.evaluate("D.zapsano.filter(c => !c.startsWith('_Fakturace/'))"), [])
+    stejne("přečtené soubory agenta", o.s.evaluate("D.cteno.filter(c => c.startsWith('Doklady/')).length"), 5)
+    stejne("PDF", o.s.evaluate("D.cesty('_Fakturace/Faktury')"), [f"_Fakturace/Faktury vydané/2027/ZP27000{i}.pdf" for i in range(1, 6)])
+    stejne("kontakty", o.s.evaluate("[Store.kontakt('00000019').ulice, Store.kontakt('Karel Vymyšlený').klic, Store.kontakty().length]"), ["Příkladná 2", "agent-20270009", 4])
+    # platby se ověří výpisem z banky, jiný den příchozí platby se ohlásí
+    o.s.evaluate("dphMonth = '2026_12'; go('dph')")
+    if "Platbu k dokladu agenta ZP270002 jsme zatím nenašli" not in o.text():
+        raise AssertionError("v DPH chybí upozornění na neověřenou platbu")
+    o.jdi("vydana", "ZP270001")
+    stejne("neověřená platba a zamčené úpravy", ["platba neověřená" in o.text(), o.s.get_by_role("button", name="Upravit").count(), "zrušit úhrady" in o.text(), o.s.locator(".pqr").count()], [True, 0, False, 0])
+    zkontroluj_text(o, "faktura agenta")
+    o.s.evaluate("bankZpracuj([[1490, '2027-01-08', '20270009'], [5000, '2027-01-12', '20270009'], [12100, '2027-01-02', '20270008']].map(([castka, datum, vs], i) => ({id: 'b' + i, castka, datum, vs, mena: 'CZK'})))")
+    o.hlaska("Na výpisu jsou i platby k 2 dokladům agenta")
+    stejne("ověřené platby", o.s.evaluate("[Store.docs().filter(agentNeoverene).length, Store.get('ZP270001', 'vydana').uhrady.map(u => u.banka_id), bank.map(b => b.stav)]"), [0, ["b0", "b1"], ["hotovo"] * 3])
+    o.s.evaluate("bank = null; go('dph')")
+    if "Doklad ZP270002 uvádí platbu 30.12.2026, na účet ale přišla 02.01.2027." not in o.text():
+        raise AssertionError("v DPH chybí upozornění na jiný den platby")
+    # dobropis k dokladu agenta: odběratel z původního dokladu, ne z kontaktu; vyúčtovací faktura odkáže na doklad s daní
+    o.s.evaluate("Store.files['kontakty/agent-20270009.json'].ulice = 'Po stěhování 1'; A.dobropis('ZP270001')")
+    stejne("dobropis nabízí zbytek ceny", o.s.evaluate("Math.round(formSums()[1].celkem * 100)"), -584100)
+    o.vypln(duvod="Odstoupení od smlouvy")
+    o.uloz("202701001")
+    o.s.wait_for_function("!pdfQ.length")  # hláška o uloženém PDF by přepsala tu následující
+    stejne("odběratel dobropisu", o.doklad("202701001")["partner"]["ulice"], "Zahradní 5")
+    o.s.evaluate("A.dobropis('ZP270003')")
+    o.hlaska("Daň je na dokladu k platbě ZP270002")
+    stejne("storno odečtené platby", o.s.evaluate("brzdaStorna(Store.get('ZP270002', 'vydana'))"), "Záloha je už odečtená na konečné faktuře ZP270003. Nejdřív stornuj tu.")
+    # den odeslání dobropisu od agenta jde opravit, jiný ne
+    o.jdi("vydana", "ZP270004")
+    o.tlacitko("Změnit den odeslání")
+    o.vypln(odeslano="2027-02-01")
+    o.tlacitko("Uložit")
+    o.hlaska("Zadej den od vystavení")
+    o.vypln(odeslano="2027-01-18")
+    o.tlacitko("Uložit")
+    o.hlaska("Uloženo")
+    stejne("den odeslání", o.doklad("ZP270004")["datum_uplatneni"], "2027-01-18")
+    # další synchronizace nic znovu nestahuje; změněný soubor zapsaný doklad nezmění, chybějící číslo se ohlásí
+    o.s.evaluate("async () => { D.cteno = []; await sync(); }")
+    stejne("opakovaná synchronizace", o.s.evaluate("[D.cteno.filter(c => c.startsWith('Doklady/')), agentHlasky()]"), [[], []])
+    o.s.evaluate("""async d => { const f = Object.values(D.soubory).find(f => f.name === '20270009.json'); f.body = f.body.replace('Karel Vymyšlený', 'Někdo Jiný'); f.modifiedTime = 'jindy';
+      for (const x of d) D.uloz('slozka-agenta-1', x.id + '.json', JSON.stringify(x)); await sync(); go('vydane'); }""", [{**FAKTURA_AGENTA, "id": "20270011", "cislo": "ZP270007"}, {**vse[2], "id": "20270008-V2", "cislo": "ZP270008"}])
+    stejne("platba vyúčtovaná podruhé", o.s.evaluate("agentCeka().map(x => [x.cislo, x.chyby.join()])"), [["ZP270008", "vyúčtování nesouhlasí s dokladem k platbě"]])
+    stejne("po změně", [o.doklad("ZP270001")["partner"]["nazev"], o.doklad("ZP270007")["vs"], "Soubor 20270009.json se liší od dokladu ZP270001" in o.text(), "V číselné řadě agenta chybí ZP270006" in o.text()], ["Karel Vymyšlený", "20270009", True, True])
+
+
+def podvrzene_doklady_agenta(o: Okno):
+    """Podvržené a chybné doklady agenta: do evidence se nedostanou, nic nespustí a synchronizaci nezastaví"""
+    zle = '<img src=x onerror="window.__cizi=1">'
+    f = lambda **z: {**json.loads(json.dumps(FAKTURA_AGENTA)), **z}
+    radek = lambda **z: f(radky=[{**FAKTURA_AGENTA["radky"][0], **z}, FAKTURA_AGENTA["radky"][1]])
+    vadne = {"IČO nebo DIČ dodavatele": f(dodavatel={"ico": "87654321", "dic": "CZ12345679"}), "účet 1234567890/2010": f(ucet={"cislo": "1234567890/2010", "iban": ""}), "chybí jméno nebo adresa": f(odberatel={"nazev": "X"}),
+             "chybné datum": f(duzp="2027-01-19", datum_vystaveni="2027-01-25"), "nepatří do řady agenta": f(cislo="202701001"), "už v evidenci je": f(cislo="202612005"), "jiná měna": f(mena="EUR"), "neplatná sazba": radek(sazba=15),
+             "částky na dokladu nesouhlasí": radek(zaklad=100, celkem=966.03), "platba nesouhlasí s dokladem": f(uhrady=[{"datum": "2027-01-12", "castka": 5000}]), "chybně zapsaná platba": f(uhrady=[{"datum": zle, "castka": 6490}]),
+             "opravovaný doklad 1 v evidenci není": f(druh="dobropis", k_dokladu="1"), "vyúčtování nesouhlasí": f(druh="vyuctovani"), "neznámý druh": f(druh=zle), "není doklad agenta": f(format="jiny/1")}
+    vadne["částky na dokladu nesouhlasí "] = doklad_agenta("", "ZP270001", "faktura", [("Návrh zahrady", 1, 6490, 6300, 190)], uhrady=FAKTURA_AGENTA["uhrady"])  # součty sedí, daň ne
+    soubory = {f"{20280000 + i}.json": {**d, "id": str(20280000 + i)} for i, d in enumerate(vadne.values())}
+    soubory |= {"20290001.json": '{"id":', "20290002.json": json.dumps(f(id="20290002", text="x" * 30000)), "20290003.json": f(id="20270009"), "__proto__.json": f(id="__proto__"), "20290004.json": "5",
+                "20290005.json": {**f(id="20290005", cislo="ZP270002", popis=zle, text=zle, vs=zle, objednavka=zle, znacka=zle, email=zle, telefon=zle, duvod=zle), "odberatel": {k: "=" + zle for k in ("nazev", "ulice", "mesto", "psc", "email", "dic", "stat")}},
+                "20290006.json": f(id="20290006", cislo="TEST270001", test=True)}
+    o.s.evaluate(DISK, soubory)
+    o.s.evaluate("saveNast({agent: {slozka: 'slozka-agenta-1'}}).then(() => sync()).then(() => go('vydane'))")
+    o.s.wait_for_function("!G.busy && !pdfQ.length && Store.docs().some(d => d.cislo === 'ZP270002')")
+    stejne("zapsané doklady", o.s.evaluate("Store.docs().filter(d => d.zdroj === 'agent').map(d => d.cislo)"), ["ZP270002"])
+    duvody = o.s.evaluate("Object.fromEntries(agentCeka().map(x => [x.id, x.chyby.join('; ')]))")
+    for i, duvod in enumerate(vadne):
+        if duvod.strip() not in duvody.get(str(20280000 + i), ""):
+            raise AssertionError(f"chybný doklad „{duvod}“: {duvody.get(str(20280000 + i))}")
+    stejne("nečitelné a cizí soubory", [duvody.get(f"2029000{i}", "?")[:18] for i in (1, 2, 3, 4)], ["soubor je poškozen"] * 4)
+    stejne("jen ty, co mají čekat", sorted(duvody), sorted([str(20280000 + i) for i in range(len(vadne))] + [f"2029000{i}" for i in (1, 2, 3, 4, 6)]))
+    for kam, co in (("prehled", None), ("vydane", None), ("kontakty", None), ("dph", None), ("vydana", "ZP270002")):
+        o.jdi(kam, co)
+        o.s.wait_for_timeout(100)
+        zkontroluj_text(o, kam)
+    stejne("spuštěný cizí kód", o.s.evaluate("window.__cizi || 0"), 0)
+    o.jdi("vydane")
+    _, csv = o.stahni("Export CSV")
+    stejne("vzorec v exportu", [x for x in csv.decode("utf-8-sig").splitlines() if x.startswith("ZP270002")][0].split(";")[1][:6], '"\'=<im')
+    # zkušební doklad se zapíše až po potvrzení a je označený
+    o.s.locator("tr", has_text="TEST270001").get_by_role("button", name="Zapsat zkušební doklad").click()
+    o.hlaska("Zkušební doklad zapsán")
+    stejne("zkušební doklad", [o.doklad("TEST270001")["test"], "TEST" in o.s.locator("#list tr", has_text="TEST270001").inner_text()], [True, True])
+    # nedostupná složka synchronizaci nezastaví, jen se ohlásí
+    o.s.evaluate("async () => { delete D.soubory['slozka-agenta-1']; await sync(); go('vydane'); }")
+    stejne("nedostupná složka", ["Složku s doklady agenta se nepodařilo načíst" in o.text(), o.doklad("ZP270002")["cislo"]], [True, "ZP270002"])
 
 
 ZKOUSKY = [(zaloha, 1280), (obrazovky, 1280), (obrazovky, 390), (prehled, 1280), (dph, 1280), (dan_z_prijmu, 1280), (nova_faktura, 1280), (faktura_z_navrhu, 1280), (podvrzeny_navrh, 1280), (znacka, 1280),
-           (banka, 1280), (zaloha_cela, 1280), (zaloha_po_castech, 1280), (dobropis_a_storno, 1280), (isdoc_eur, 1280), (okraje, 1280), (texty_emailu, 1280), (vraceni_penez, 1280), (navrhy_dalsi, 1280), (odberatele, 1280), (slozka_agenta, 1280)]
+           (banka, 1280), (zaloha_cela, 1280), (zaloha_po_castech, 1280), (dobropis_a_storno, 1280), (isdoc_eur, 1280), (okraje, 1280), (texty_emailu, 1280), (vraceni_penez, 1280), (navrhy_dalsi, 1280), (odberatele, 1280), (slozka_agenta, 1280),
+           (doklady_agenta, 1280), (podvrzene_doklady_agenta, 1280)]
 
 
 # ---------- spuštění ----------

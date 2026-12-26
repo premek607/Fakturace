@@ -1,6 +1,6 @@
 # Fakturace
 
-Popis fungování souboru `index.html` (verze aplikace 2.14.0).
+Popis fungování souboru `index.html` (verze aplikace 2.15.0).
 
 ## Co to je
 
@@ -24,7 +24,7 @@ Nastavení Client ID a tokenů banky se ukládá jen v zařízení, proto je pot
 | Sekce | K čemu slouží |
 |---|---|
 | Přehled | Fakturováno za rok, neuhrazené a prošlé faktury, DPH za minulý měsíc, odhad daně a pojistného, graf za 12 měsíců, úkoly a největší odběratelé |
-| Vydané faktury | Seznam s hledáním a filtry, export do CSV, vystavování a správa faktur, dobropisy, daňové doklady k platbě, návrhy k vystavení |
+| Vydané faktury | Seznam s hledáním a filtry, export do CSV, vystavování a správa faktur, dobropisy, daňové doklady k platbě, návrhy k vystavení, doklady agenta |
 | Zálohové faktury | Výzvy k platbě předem (proforma), jejich zaplacení a vyúčtování |
 | Přijaté doklady | Evidence nákladových dokladů, import ISDOC, export do CSV |
 | Banka | Načtení pohybů z Fio banky a párování plateb |
@@ -112,7 +112,33 @@ PDF se vytváří přímo v prohlížeči podle náhledu faktury, s vloženým p
 
 Po uložení faktury se PDF automaticky nahraje na Google Disk. Již uložené PDF se nepřepisuje; po úpravě faktury vznikne nový soubor s označením verze.
 
+### Doklady agenta – hotové doklady z jiného programu
+
+Agent, který vyřizuje zakázky, může doklady vystavovat úplně sám ve vlastní číselné řadě (například `ZP270001`). Fakturace si je jen načte. Nic se nepotvrzuje a agent nemá na váš Google Disk žádný přístup.
+
+**Nastavení:** agent ukládá doklady do složky na svém Google Disku. Složku nasdílejte svému účtu **jen jako Čtenář** a odkaz na ni vložte v **Nastavení → Doklady agenta**. Odkaz se uloží do `nastaveni.json`, takže platí na všech zařízeních.
+
+**Co se děje při synchronizaci:**
+
+- Aplikace ze složky přečte nové soubory `<id>.json` (nejvýš 20 kB každý). PDF ani jiné soubory nestahuje, nic nespouští a do složky nic nezapisuje.
+- Každý doklad zkontroluje: dodavatel je firma z Nastavení, účet je váš, číslo patří do řady agenta a v evidenci ještě není, data jsou platná, daň i součty vycházejí a platby odpovídají částce. Dobropis nesmí překročit původní doklad a vyúčtování musí přesně odečíst doklad k platbě.
+- Co projde, zapíše se mezi vydané doklady s označením **agent** a počítá se do DPH, kontrolního hlášení i daně z příjmů. PDF si aplikace vytvoří vlastní; to, které dostal zákazník, zůstává ve složce agenta. Chybějící kontakt se založí, existující se nemění.
+- Co neprojde, čeká v kartě **Doklady agenta k vyřešení** i s důvodem. Jakmile důvod pomine, doklad se zapíše sám.
+
+**Co aplikace hlídá:**
+
+- **Platby.** Úhrada převzatá z dokladu se porovná s vaším vlastním výpisem v sekci Banka. Dokud se nenajde, je u dokladu „platba neověřená“ a upozorní na ni DPH za daný měsíc. Platbu lze potvrdit i ručně. Přišly-li peníze jiný den, než doklad uvádí, DPH to ohlásí.
+- **Číselnou řadu.** Chybí-li v ní číslo, aplikace na něj upozorní.
+- **Změny.** Změní-li se soubor už zapsaného dokladu, evidence zůstane beze změny a aplikace to ohlásí.
+
+Doklad agenta tu nejde upravit, protože ho zákazník už má. Chybu opraví **Dobropis**. U dobropisu od agenta jde změnit jen den odeslání, který určuje měsíc v DPH. Zkušební doklady (`test: true`) se zapíšou jen po potvrzení; potvrzujte je pouze v testovací evidenci.
+
+Formát souboru je `fakturace-doklad/1`: `id`, `stav: "vystaveno"`, `vystavil: "agent"`, `druh` (`faktura`, `platba`, `vyuctovani`, `dobropis`), `cislo`, `datum_vystaveni`, `duzp`, `splatnost`, `den_plneni` (liší-li se ode dne platby), `dodavatel`, `odberatel`, `ucet`, `vs`, `radky` (`nazev`, `mnozstvi`, `jednotka`, `cena`, `typ_ceny`, `sazba`, `zaklad`, `dph`, `celkem`, u odečtené platby `odpocet` s číslem dokladu), `soucty`, `celkem`, `uhrady`, u dobropisu `k_dokladu` a `duvod`. Nezaplacená faktura má `splatnost_dni`.
+
 ### K vystavení – návrhy faktur z jiného programu
+
+Starší způsob pro toho, kdo chce každý doklad před vystavením potvrdit.
+
 
 Jiný program (například agent, který vyřizuje zakázky) může připravit návrh faktury nebo dobropisu. Doklad ale vždy vystaví člověk ve Fakturaci: otevře předvyplněný návrh, zkontroluje ho a uloží. Číslo přiděluje jen Fakturace.
 
@@ -194,6 +220,8 @@ Výpis z Fio banky lze nahrát jako CSV nebo JSON. Příchozí platby se páruj�
 Předem zaškrtnuté jsou jen jisté shody. Úhrady se zapíšou až po potvrzení a již zpracované pohyby se nezapočítají znovu.
 
 Odchozí platby, ke kterým se nenašel neuhrazený přijatý doklad ani dobropis, jsou vidět v samostatné tabulce pod platbami k zápisu. Když k některé doklad patří, lze ho vybrat ručně a platba se přesune mezi úhrady k zápisu.
+
+Platby převzaté z dokladů agenta se na výpisu jen vyhledají a označí jako ověřené.
 
 ### Automatické stahování (volitelné)
 
@@ -285,6 +313,7 @@ Složka `data/import/` může navíc obsahovat hromadně převzaté doklady ze s
 - Nejdříve se odešlou místní změny, potom se stáhnou novější soubory. Soubory, které na Disku už nejsou, se odstraní i ze zařízení.
 - Při současné úpravě stejného dokladu na dvou zařízeních platí naposledy odeslaná verze. Aplikace konflikty neslučuje.
 - Nahrazené soubory se přesouvají do koše Google Disku.
+- Nakonec se načtou nové doklady ze složky agenta, je-li nastavená. Když není dostupná, synchronizace proběhne a aplikace na to upozorní.
 
 ### Záloha
 
@@ -304,6 +333,8 @@ V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON 
 - Kód v repozitáři neobsahuje data evidence. Ta jsou jen v zařízení a na Google Disku uživatele.
 - **Do veřejného repozitáře nikdy nenahrávejte** zálohy JSON, soubory ze složky `_Fakturace`, bankovní výpisy, PDF faktur, exporty XML ani tokeny. Výjimkou jsou `testy/vzorova-data.json` a `testy/vzorovy-vypis.json`, kde je všechno vymyšlené.
 - Aplikace žádá o plný přístup ke Google Disku. Používejte ji jen z adresy, které důvěřujete, a hlídejte, kdo může kód v repozitáři měnit.
+- Jinému programu nikdy nesdílejte složku na svém Disku k zápisu. Kdo do ní smí zapisovat, může do ní dát jakýkoli soubor a ten se přes Google Drive pro počítače objeví i ve vašem počítači. Doklady agenta proto jdou opačně: složka je jeho a vy z ní jen čtete. Nepřidávejte si ji jako zástupce do Mého disku, ať se do počítače nestahuje.
+- Text z cizího zdroje se zobrazí jen jako text. V exportu CSV má hodnota, která začíná jako vzorec, na začátku apostrof, aby ji tabulkový program nespustil.
 - Data i tokeny banky jsou v úložišti prohlížeče nešifrované. Zařízení chraňte heslem a aplikaci neotevírejte na cizím počítači.
 
 ## Technické informace
@@ -324,8 +355,8 @@ Zkouška projde celou aplikaci ve skutečném prohlížeči (Edge nebo Chrome) n
 
 - `uv run --script testy/zkouska.py` všechno zkontroluje samo a na konci napíše „VŠE V POŘÁDKU“, nebo „NENAHRÁVAT“ a co nevyšlo. Trvá zhruba 15 sekund, napoprvé déle, protože si `uv` stáhne potřebné součásti. Přidáním slova (`zkouska.py dobropis`) spustíte jen odpovídající část.
 - `uv run --script testy/zkouska.py --ukaz` otevře aplikaci s vymyšlenými daty k vyzkoušení rukou a vypíše částky, které mají vyjít. Zavřením okna data zmizí.
-- Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, návrhy včetně podvržených, značku na faktuře, výpis z banky, zálohy s vyúčtováním, dobropis, vrácení peněz a storno, seznam odběratelů. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
-- Nekontroluje synchronizaci s Google Diskem, ARES, kurzy ČNB ani stahování z Fio, protože potřebují internet.
+- Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, návrhy včetně podvržených, značku na faktuře, výpis z banky, zálohy s vyúčtováním, dobropis, vrácení peněz a storno, seznam odběratelů, doklady agenta včetně podvržených a synchronizaci s vymyšleným Diskem v paměti. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
+- Nekontroluje skutečný Google Disk a přihlášení, ARES, kurzy ČNB ani stahování z Fio, protože potřebují internet.
 - Aplikace si při zkoušce myslí, že je 20. 1. 2027, aby výsledky vycházely stejně. Očekávané částky jsou na začátku `testy/zkouska.py`.
 - Automatické spuštění před každým nahráním větve `main` se zapíná jednou na každém počítači (Git Bash): `cp testy/pre-push .git/hooks/pre-push`. Když zkouška neprojde, nahrání se zastaví.
 - Vzorová data jsou běžná záloha aplikace. Změníte je tak, že je v režimu `--ukaz` upravíte, stáhnete zálohu a nahradíte jí `testy/vzorova-data.json`. Pak upravte i očekávané částky.

@@ -1,6 +1,6 @@
 # Fakturace
 
-Popis fungování souboru `index.html` (verze aplikace 2.13.1).
+Popis fungování souboru `index.html` (verze aplikace 2.14.0).
 
 ## Co to je
 
@@ -24,10 +24,11 @@ Nastavení Client ID a tokenů banky se ukládá jen v zařízení, proto je pot
 | Sekce | K čemu slouží |
 |---|---|
 | Přehled | Fakturováno za rok, neuhrazené a prošlé faktury, DPH za minulý měsíc, odhad daně a pojistného, graf za 12 měsíců, úkoly a největší odběratelé |
-| Vydané faktury | Seznam s hledáním a filtry, export do CSV, vystavování a správa faktur, návrhy faktur k vystavení |
+| Vydané faktury | Seznam s hledáním a filtry, export do CSV, vystavování a správa faktur, dobropisy, daňové doklady k platbě, návrhy k vystavení |
+| Zálohové faktury | Výzvy k platbě předem (proforma), jejich zaplacení a vyúčtování |
 | Přijaté doklady | Evidence nákladových dokladů, import ISDOC, export do CSV |
 | Banka | Načtení pohybů z Fio banky a párování plateb |
-| Kontakty | Adresář s předvolbami pro fakturaci |
+| Kontakty | Odběratelé a dodavatelé s předvolbami pro fakturaci, obratem a neuhrazenou částkou; filtry a export do CSV |
 | Ceník | Položky nabízené při psaní faktury |
 | Šablony | Předvyplněné pravidelné faktury |
 | DPH | Přiznání, kontrolní a souhrnné hlášení |
@@ -42,7 +43,7 @@ Nahoře je hledání napříč doklady a kontakty. Na úzkém displeji se bočn�
 
 - Odběratel se vybírá z kontaktů; převezme se jeho režim DPH, měna, jazyk, splatnost, text a číslo objednávky.
 - Číslo se doplní podle číselné řady, lze ho i zadat ručně. Duplicitní číslo aplikace odmítne.
-- Variabilní symbol se tvoří z číslic čísla faktury (nejvýše 10).
+- Variabilní symbol se tvoří z číslic čísla faktury (nejvýše 10). Faktura ze zálohy nebo z návrhu má symbol, se kterým klient platil.
 - Bankovní účet se vybírá u každé faktury v poli **Bankovní účet**. Nabízí se hlavní účet měny faktury a další účty v téže měně, například samostatný účet pro jednu činnost (**Nastavení → Další účty**). Údaje účtu se uloží do faktury, takže pozdější změna v Nastavení vystavenou fakturu nezmění. IBAN českého účtu se dopočítá z čísla účtu ve tvaru `123456789/2010` a zkontroluje se.
 - Měny: CZK, EUR, USD. Pro každou použitou měnu musí být v Nastavení zadaný alespoň jeden bankovní účet. U cizí měny je nutný kurz ČNB k datu uskutečnění zdanitelného plnění (DUZP); aplikace ho umí načíst.
 - Jazyk faktury: čeština, angličtina, němčina.
@@ -79,25 +80,46 @@ U režimů se zahraničním odběratelem se na fakturu doplní příslušný pr�
 - **E-mail** a **Upomínka** – otevře předvyplněnou zprávu v poštovním programu, PDF je nutné přiložit ručně
 - **ISDOC** – export elektronické faktury
 - **Upravit**, **Kopie**, **Jako šablonu**
-- **Dobropis** – opravný daňový doklad se záporným množstvím
-- **Storno** – číslo zůstane v řadě, doklad se nepočítá do DPH ani příjmů
+- **Dobropis** – opravný daňový doklad, viz níže
+- **Storno** – číslo zůstane v řadě, doklad se nepočítá do DPH ani příjmů. Je jen pro doklad, který odběratel nedostal; jinak patří dobropis. Doklad, ke kterému existuje dobropis nebo vyúčtování, stornovat nejde.
 
-Faktura má stav neuhrazeno, částečně uhrazeno, uhrazeno, po splatnosti nebo storno. Přepínačem lze doklad vyřadit z daně z příjmů.
+Faktura má stav neuhrazeno, částečně uhrazeno, uhrazeno, po splatnosti, k vrácení nebo storno. Související doklady (záloha, dobropis, původní faktura) jsou na detailu jako odkazy. Přepínačem lze doklad vyřadit z daně z příjmů.
+
+### Dobropis
+
+Tlačítko **Dobropis** u faktury nebo daňového dokladu k platbě předvyplní vrácení celé zbývající ceny. Při snížení jen o část zadejte částku včetně DPH a zvolte **Snížit jen o tuto částku**; rozdělí se podle sazeb původního dokladu.
+
+- Povinný je důvod opravy; vytiskne se na dokladu. Dobropis se vystavuje do 15 dnů ode dne, kdy důvod nastal.
+- **Odesláno odběrateli** určuje měsíc, do kterého dobropis patří v DPH a kontrolním hlášení.
+- Dobropisy nesmějí přesáhnout cenu dokladu a musí mít stejnou sazbu. U cizí měny zůstává kurz původního dokladu.
+- Není-li faktura zaplacená, dobropis se s ní započte (jde vypnout). Zápočet se zapíše na oba doklady a při stornu nebo zrušení úhrad zase zmizí.
+- Zbytek je **k vrácení**: aplikace ho drží mezi úkoly, dokud vrácení nezapíšete ručně nebo z Banky. Příjem pro daň z příjmů se sníží až dnem vrácení.
+
+### Zálohové faktury
+
+Zálohová faktura (proforma) je výzva k platbě předem. Není to daňový doklad: nepočítá se do DPH ani do příjmů a má vlastní číselnou řadu. Její číslo je zároveň variabilní symbol.
+
+Po zaplacení (zapsaném ručně nebo z Banky) je potřeba do 15 dnů vystavit daňový doklad. Aplikace lhůtu hlídá v Přehledu a na chybějící doklad upozorní v DPH i v dani z příjmů. Na detailu zálohy jsou dvě cesty:
+
+1. **Vystavit fakturu na celou částku** – když je záloha celá zaplacená v jednom měsíci a cena se už nezmění. DUZP je den platby, faktura je uhrazená.
+2. **Daňový doklad k platbě** ke každé platbě a po dokončení práce **Vyúčtovat konečnou fakturou**. Do položek konečné faktury se píše celá cena, zálohy se odečtou samy podle daňových dokladů. Výsledkem je doplatek, nula („neplaťte“), nebo přeplatek k vrácení.
+
+Daňový doklad k platbě umí aplikace jen v tuzemském režimu DPH. Přeplatek zálohy v cizí měně vyúčtovat neumí. Dobropisy a daňové doklady k platbě se číslují v řadě vydaných faktur.
 
 ### PDF a QR kód
 
-PDF se vytváří přímo v prohlížeči podle náhledu faktury, s vloženým písmem a vektorovým textem. U faktur v CZK je na faktuře QR Platba, u faktur v EUR SEPA QR (lze vypnout). Faktury v USD a faktury vystavené po zaplacení QR kód nemají.
+PDF se vytváří přímo v prohlížeči podle náhledu faktury, s vloženým písmem a vektorovým textem. U faktur v CZK je na faktuře QR Platba, u faktur v EUR SEPA QR (lze vypnout). Faktury v USD, faktury vystavené po zaplacení a dobropisy QR kód nemají. PDF zálohové faktury se na Disk neukládá, jde kdykoli stáhnout.
 
 Po uložení faktury se PDF automaticky nahraje na Google Disk. Již uložené PDF se nepřepisuje; po úpravě faktury vznikne nový soubor s označením verze.
 
 ### K vystavení – návrhy faktur z jiného programu
 
-Jiný program (například agent, který vyřizuje zakázky) může připravit návrh faktury. Fakturu ale vždy vystaví člověk ve Fakturaci jedním kliknutím; číslo faktury přiděluje jen Fakturace.
+Jiný program (například agent, který vyřizuje zakázky) může připravit návrh faktury nebo dobropisu. Doklad ale vždy vystaví člověk ve Fakturaci: otevře předvyplněný návrh, zkontroluje ho a uloží. Číslo přiděluje jen Fakturace.
 
 - Návrh je soubor `data/k_vystaveni/<id>.json` na Google Disku. Program ho tam zapíše například přes synchronizovanou složku Google Drive pro počítače. Bez přístupu k Disku lze návrh načíst ze souboru tlačítkem **Načíst návrh faktury** ve Vydaných fakturách.
 - Návrhy ve stavu `navrh` jsou v sekci Vydané faktury v kartě **K vystavení** a mezi úkoly v Přehledu. U každého je lhůta pro vystavení: 15 dnů od DUZP, u více plateb od první z nich.
-- Vystavit lze jen **plně uhrazený** návrh. Faktura se vystavuje až po zaplacení, DUZP je den přijetí platby.
-- **Vystavit** založí nebo aktualizuje kontakt odběratele podle návrhu a otevře předvyplněnou fakturu. Předvyplní se položky, DUZP, úhrady, číslo objednávky a účet, na který klient platil. Uložením se faktura vystaví a PDF se uloží do `Faktury vydané/<rok>/<číslo>.pdf`.
+- Faktura klientovi se vystavuje až po zaplacení: návrh musí být **plně uhrazený** a DUZP je den přijetí platby. Výjimkou je faktura na splatnost a dobropis, viz níže.
+- **Vystavit** založí nebo aktualizuje kontakt odběratele podle návrhu a otevře předvyplněnou fakturu. Předvyplní se položky, DUZP, úhrady, číslo objednávky a účet, na který klient platil. Uložením se faktura vystaví a PDF se uloží do `Faktury vydané/<rok>/<číslo>.pdf` a navíc do `Faktury pro agenta/<rok>/<číslo>.pdf`. V druhé složce jsou jen doklady z návrhů. Programu, který návrhy připravuje, proto stačí zpřístupnit ji a složku `data/k_vystaveni`; ostatní faktury ani data vidět nemusí.
 - Do návrhu se pak zapíše `stav: "vystaveno"`, číslo faktury, rok a cesta k PDF. Faktura nese `navrh_id`. Podle něj aplikace pozná vystavený návrh, i kdyby se zápis stavu ztratil, a druhou fakturu ze stejného návrhu nevystaví.
 - **Zamítnout** zapíše `stav: "zamitnuto"` s důvodem.
 - Návrh označený `"test": true` pochází z testovacího provozu. Před vystavením si aplikace vyžádá potvrzení, protože v ostré evidenci by spotřeboval číslo faktury.
@@ -131,10 +153,27 @@ Formát návrhu (hodnoty jsou jen ukázka):
 
 - `id` smí obsahovat jen písmena bez diakritiky, číslice, `-` a `_` a musí být shodné s názvem souboru.
 - `typ_ceny` je `s_dph` (cena včetně DPH) nebo `bez_dph`. Sazba je 21, 12 nebo 0.
-- Součet položek musí být shodný s `celkem` i se součtem `uhrady`. Datum úhrady nesmí být v budoucnosti.
+- Součet položek musí být shodný s `celkem` a u zaplacené faktury i se součtem `uhrady`. Datum úhrady nesmí být v budoucnosti.
 - `poznamka` (nepovinná) je upozornění pro toho, kdo fakturu vystavuje, například že klient platil vícekrát. Ukáže se v kartě K vystavení a nad formulářem, na fakturu se netiskne.
 - Účet se na faktuře vybere podle čísla účtu nebo IBAN v `ucet`. Když účet v Nastavení není, aplikace na to upozorní.
 - Variabilní symbol faktury je `vs` z návrhu (nepovinné pole), jinak číslice z `objednavka`. Je to symbol, se kterým klient platil, takže sekce Banka pozná jeho platbu jako už zapsanou a nenabízí ji k párování.
+- Aplikace návrhům nevěří: neplatné hodnoty odmítne, text zobrazí jen jako text a poškozený soubor přeskočí.
+
+**Faktura na splatnost** (například provize od firmy) nemá `uhrady` a má navíc `splatnost_dni` (celé číslo 1–90). `duzp` je povinné. V kartě je označená „nezaplaceno“.
+
+**Dobropis** má vlastní `id` a tyto údaje:
+
+```json
+{
+  "format": "fakturace-navrh/1", "druh": "dobropis", "id": "20270001-D1", "stav": "navrh", "vytvoreno": "2027-02-10T10:00:00",
+  "k_dokladu": "202701001", "castka": 1500, "duvod": "Sleva po reklamaci", "duzp": "2027-02-09",
+  "vraceno": [{"datum": "2027-02-10", "castka": 1500}]
+}
+```
+
+- `k_dokladu` je číslo faktury, která sama vznikla z návrhu. K jiné faktuře dobropis z návrhu vystavit nejde.
+- `castka` je kladná, včetně DPH, a nejvýše zbývající cena faktury. `duzp` je den, kdy nastal důvod opravy.
+- `vraceno` je nepovinné. Když chybí, aplikace vrácení peněz drží mezi úkoly.
 
 ## Přijaté doklady
 
@@ -146,7 +185,7 @@ Formát návrhu (hodnoty jsou jen ukázka):
 
 ## Banka
 
-Výpis z Fio banky lze nahrát jako CSV nebo JSON. Platby se párují s neuhrazenými doklady v tomto pořadí:
+Výpis z Fio banky lze nahrát jako CSV nebo JSON. Příchozí platby se párují s neuhrazenými fakturami a zálohovými fakturami, odchozí s přijatými doklady a s dobropisy k vrácení, v tomto pořadí:
 
 1. podle variabilního symbolu,
 2. podle čísla faktury v textu platby (typicky SEPA platby),
@@ -154,7 +193,7 @@ Výpis z Fio banky lze nahrát jako CSV nebo JSON. Platby se párují s neuhraze
 
 Předem zaškrtnuté jsou jen jisté shody. Úhrady se zapíšou až po potvrzení a již zpracované pohyby se nezapočítají znovu.
 
-Odchozí platby, ke kterým se nenašel neuhrazený přijatý doklad, jsou vidět v samostatné tabulce pod platbami k zápisu. Když k některé doklad patří, lze ho vybrat ručně a platba se přesune mezi úhrady k zápisu.
+Odchozí platby, ke kterým se nenašel neuhrazený přijatý doklad ani dobropis, jsou vidět v samostatné tabulce pod platbami k zápisu. Když k některé doklad patří, lze ho vybrat ručně a platba se přesune mezi úhrady k zápisu.
 
 ### Automatické stahování (volitelné)
 
@@ -184,7 +223,7 @@ Omezení:
 
 - Podporováno je měsíční řádné podání.
 - Oddíly kontrolního hlášení pro tuzemské přenesení daňové povinnosti a služby ze třetích zemí (členění 10-11, 12-13, 25) se doplňují ručně.
-- Zařazení opravných daňových dokladů je potřeba zkontrolovat.
+- Hranice 10 000 Kč v kontrolním hlášení se posuzuje podle částky samotného dokladu, tedy u dobropisu podle opravy a u vyúčtování zálohy podle doplatku. Zkontrolujte, že datum odeslání dobropisu odpovídá skutečnosti.
 - Aplikace vytváří jen řádné souhrnné hlášení. Následné (opravné) souhrnné hlášení je potřeba vyplnit přímo v EPO.
 
 ## Údaje pro finanční úřad
@@ -227,9 +266,12 @@ _Fakturace/
     cenik/<id>.json
     sablony/<id>.json
     vydane/<rok>/<číslo>.json
+    zalohy/<rok>/<číslo>.json  (zálohové faktury)
     prijate/<rok_měsíc>/<číslo>.json
     k_vystaveni/<id>.json      (návrhy faktur z jiného programu)
   Faktury vydané/
+    <rok>/<číslo>.pdf
+  Faktury pro agenta/          (jen doklady vystavené z návrhů)
     <rok>/<číslo>.pdf
 ```
 
@@ -270,7 +312,8 @@ V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON 
 - Vložené knihovny: generátor QR kódů (Kazuhiko Arase), jsPDF a písmo pro PDF. Z internetu se načítá jen přihlašovací knihovna Google.
 - Logické části skriptu: knihovny, jádro (data, výpočty, DPH), jazyky, daně, ISDOC a banka, uživatelské rozhraní, generování PDF, start aplikace.
 - Rozhraní verze 2 přepisuje některé funkce staršího rozhraní, které v souboru zůstávají. Platí vždy pozdější definice.
-- Číselné řady používají značky `RRRR`, `RR`, `MM` a `NNN` (pořadí v roce). Výchozí je `RRRRMMNNN` pro vydané a `DFRRRRNNNN` pro přijaté doklady.
+- Číselné řady používají značky `RRRR`, `RR`, `MM` a `NNN` (pořadí v roce). Výchozí je `RRRRMMNNN` pro vydané, `8RRRRNNN` pro zálohové a `DFRRRRNNNN` pro přijaté doklady.
+- Dobropis má `druh: "dobropis"`, `k_dokladu` a `duvod`, daňový doklad k platbě `druh: "platba"`. Ten i konečná faktura nesou číslo zálohy v `k_zaloze`; odečtené zálohy jsou položky s `odpocet`.
 - Nová verze se zjišťuje porovnáním konstanty `VERZE` na serveru a stránka se sama znovu načte. Při vydání změny je potřeba tuto konstantu zvýšit.
 - Výpočet daně a pojistného hlídá test `testy/dane.test.mjs` s vymyšlenými čísly: `uvx --from nodejs-wheel node --test testy/dane.test.mjs`. Při doplnění parametrů nového roku doplňte i jeho řádek v testu.
 - Aplikace nemá režim offline; k načtení stránky je potřeba připojení.
@@ -279,9 +322,9 @@ V **Nastavení → Záloha** lze stáhnout všechna data jako jeden soubor JSON 
 
 Zkouška projde celou aplikaci ve skutečném prohlížeči (Edge nebo Chrome) na vymyšlených datech. Potřebuje jen `uv`. Vaše data ani Google Disk nepoužívá: prohlížeč je dočasný a internet má vypnutý.
 
-- `uv run --script testy/zkouska.py` všechno zkontroluje samo a na konci napíše „VŠE V POŘÁDKU“, nebo „NENAHRÁVAT“ a co nevyšlo. Trvá zhruba 15 sekund, napoprvé déle, protože si `uv` stáhne potřebné součásti.
+- `uv run --script testy/zkouska.py` všechno zkontroluje samo a na konci napíše „VŠE V POŘÁDKU“, nebo „NENAHRÁVAT“ a co nevyšlo. Trvá zhruba 15 sekund, napoprvé déle, protože si `uv` stáhne potřebné součásti. Přidáním slova (`zkouska.py dobropis`) spustíte jen odpovídající část.
 - `uv run --script testy/zkouska.py --ukaz` otevře aplikaci s vymyšlenými daty k vyzkoušení rukou a vypíše částky, které mají vyjít. Zavřením okna data zmizí.
-- Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, fakturu z návrhu, značku na faktuře, výpis z banky, dobropis a storno. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
+- Kontroluje zálohu, všechny obrazovky na počítači i telefonu, DPH s XML, daň z příjmů a pojistné, vystavení faktury s PDF a ISDOC, návrhy včetně podvržených, značku na faktuře, výpis z banky, zálohy s vyúčtováním, dobropis, vrácení peněz a storno, seznam odběratelů. Nakonec spustí i testy výpočtů `testy/*.test.mjs`.
 - Nekontroluje synchronizaci s Google Diskem, ARES, kurzy ČNB ani stahování z Fio, protože potřebují internet.
 - Aplikace si při zkoušce myslí, že je 20. 1. 2027, aby výsledky vycházely stejně. Očekávané částky jsou na začátku `testy/zkouska.py`.
 - Automatické spuštění před každým nahráním větve `main` se zapíná jednou na každém počítači (Git Bash): `cp testy/pre-push .git/hooks/pre-push`. Když zkouška neprojde, nahrání se zastaví.
